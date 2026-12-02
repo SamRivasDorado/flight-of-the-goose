@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSolo } from '../lib/solo';
 import { useWorkspace } from '../auth/session';
 import { listMembers, listNoteDates, listProjectsFull, listTasks, useLoad } from '../lib/data';
@@ -31,6 +31,7 @@ export function Projects() {
   const [dialog, setDialog] = useState<null | { kind?: 'fixed' | 'ongoing' }>(null);
   const manager = canManage(ws.access);
   const [showDone, setShowDone] = useLocalPref('showDoneProjects', false);
+  const [view, setView] = useLocalPref<'cards' | 'list'>('projectsView', 'cards');
 
   const ps = (data?.projects ?? []).filter(p => lens.project(p, data!.tasks));
   const hp = (p: ProjectFull) => health(p, data!.tasks, data!.noteDates);
@@ -47,18 +48,25 @@ export function Projects() {
       {error && <div className="err">{error}</div>}
       {data && (
         <>
+          <div className="tabs">
+            <button className={`tab ${view === 'cards' ? 'on' : ''}`} onClick={() => setView('cards')}><Icon name="wall" />Cards</button>
+            <button className={`tab ${view === 'list' ? 'on' : ''}`} onClick={() => setView('list')}><Icon name="list" />List</button></div>
           <div className="statusbar">
             {(['on_track', 'at_risk', 'off_track', 'quiet', 'paused', 'done'] as const).map(k =>
               <span key={k} className={`tonedot tone-${STATUS[k].tone}`}><b>{tally[k]}</b> {STATUS[k].label.toLowerCase()}</span>)}
             <label className="chk" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>
           </div>
           {ps.length === 0 && !manager && <div className="empty">You are not part of any project yet.</div>}
+          {view === 'list' ? <ProjectList groups={[['Fixed term', fixed], ['Ongoing', ongoing], ...(showDone ? [['Completed', closed] as [string, ProjectFull[]]] : [])]}
+            hp={hp} tasks={data.tasks} members={data.members} noteDates={data.noteDates} />
+          : <>
           <div className="sech" style={{ marginTop: 4 }}>Fixed term <span className="muted" style={{ fontSize: 13 }}>· the bar shows tasks done, the tick shows time elapsed</span></div>
           <div className="wall">{fixed.map(card)}
             {manager && <button className="newcard" onClick={() => setDialog({ kind: 'fixed' })}><Icon name="plus" />New fixed-term project</button>}</div>
           <div className="sech">Ongoing <span className="muted" style={{ fontSize: 13 }}>· support, internal work and anything without an end date</span></div>
           <div className="wall">{ongoing.map(card)}
             {manager && <button className="newcard" onClick={() => setDialog({ kind: 'ongoing' })}><Icon name="plus" />New ongoing project</button>}</div>
+          </>}
           {closed.length > 0 && (showDone
             ? <><div className="sech">Completed</div><div className="wall">{closed.map(card)}</div></>
             : <p className="hint" style={{ marginTop: 18 }}>{closed.length === 1 ? '1 completed project is' : `${closed.length} completed projects are`} hidden. Tick “Show completed” to see {closed.length === 1 ? 'it' : 'them'}.</p>)}
@@ -142,4 +150,93 @@ export function ProjectDims({ id }: { id: string }) {
   const lens = useLens();
   const goals = goalTree(lens.goals).filter(g => g.project_ids.includes(id));
   return <>{goals.map(g => <GoalTag key={g.id} g={g} goals={lens.goals} />)}{lens.dims.map(d => <OptPill key={d.id} dim={d} option={lens.projectDefault(id, d.id)} />)}</>;
+}
+
+/* ---------- list view: every project on one line, full names, sortable columns ---------- */
+
+type SortKey = 'name' | 'status' | 'owner' | 'progress' | 'open' | 'overdue' | 'hours' | 'ends' | 'next' | 'last';
+const STATUS_ORDER: Record<Health['id'], number> = { off_track: 0, at_risk: 1, quiet: 2, on_track: 3, paused: 4, done: 5 };
+
+/** The Projects page as a table (same sections as the cards: Fixed term, Ongoing, Completed). Click a row to open the project. */
+function ProjectList({ groups, hp, tasks, members, noteDates }: {
+  groups: [string, ProjectFull[]][]; hp: (p: ProjectFull) => Health; tasks: Task[]; members: Member[];
+  noteDates: { project_id: string; entry_date: string }[];
+}) {
+  const { solo } = useSolo();
+  const lens = useLens();
+  const [sort, setSort] = useLocalPref<{ key: SortKey; dir: 1 | -1 }>('projectsSort', { key: 'name', dir: 1 });
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  // one row's numbers, worked out once
+  const row = (p: ProjectFull) => {
+    const ts = tasks.filter(t => t.project_id === p.id), open = ts.filter(t => t.status !== 'done');
+    const next = open.filter(t => t.due_date).sort(byDue)[0];
+    return {
+      p, h: hp(p), owner: members.find(m => m.id === p.owner_member_id), people: projectPeople(p, members),
+      pct: ts.length ? Math.round((ts.length - open.length) / ts.length * 100) : 0, total: ts.length,
+      open: open.length, overdue: open.filter(t => t.due_date && diffDays(t.due_date) < 0).length,
+      hours: ts.reduce((s, t) => s + (Number(t.hours) || 0), 0), next, last: lastActivity(p, tasks, noteDates),
+    };
+  };
+  type Row = ReturnType<typeof row>;
+  const val = (r: Row): string | number => {
+    switch (sort.key) {
+      case 'name': return r.p.name.toLowerCase();
+      case 'status': return STATUS_ORDER[r.h.id];
+      case 'owner': return r.owner?.display_name.toLowerCase() ?? '~';
+      case 'progress': return r.pct;
+      case 'open': return r.open;
+      case 'overdue': return r.overdue;
+      case 'hours': return r.hours;
+      case 'ends': return r.p.kind === 'fixed' && r.p.end_date ? r.p.end_date : '9999';
+      case 'next': return r.next?.due_date ?? '9999';
+      case 'last': return r.last ?? '0000';
+    }
+  };
+  const cmp = (a: Row, b: Row) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : a.p.name.localeCompare(b.p.name)) * sort.dir; };
+  const head = (key: SortKey, label: string, cls = '') =>
+    <th className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button className="plsort" onClick={() => setSort(sort.key === key ? { key, dir: sort.dir === 1 ? -1 : 1 } : { key, dir: key === 'name' || key === 'owner' || key === 'ends' || key === 'next' ? 1 : -1 })}>
+        {label}{sort.key === key && <span className="plarrow">{sort.dir === 1 ? '▲' : '▼'}</span>}</button></th>;
+  const cols = 9 + (solo ? 0 : 2) + lens.dims.length;
+  const body: ReactNode[] = [];
+  for (const [label, list] of groups) {
+    if (!list.length) continue;
+    const isFolded = folded[label];
+    body.push(<tr key={`s-${label}`} className={`sec ${isFolded ? 'closed' : ''}`} onClick={() => setFolded({ ...folded, [label]: !isFolded })}>
+      <td colSpan={cols}><Icon name="down" /> {label}<span className="n mono">{list.length}</span></td></tr>);
+    if (isFolded) continue;
+    for (const r of list.map(row).sort(cmp)) {
+      const { p, h } = r, nextDue = r.next ? dueLabel(r.next.due_date) : null;
+      const goals = goalTree(lens.goals).filter(g => g.project_ids.includes(p.id));
+      body.push(
+        <tr key={p.id} className="trow prow" onClick={() => { location.hash = projectHref(p.id); }}>
+          <td className="plname"><a href={projectHref(p.id)} onClick={e => e.stopPropagation()} style={{ ['--c' as string]: p.color }}>
+            <ProjectIcon p={p} /><span>{p.name}</span></a></td>
+          <td><span className="pill" style={{ ['--c' as string]: h.color }} title={`${h.label}: ${h.why}`}>{h.label}</span></td>
+          <td><span className="plgoals">{goals.length ? goals.map(g => <GoalTag key={g.id} g={g} goals={lens.goals} />) : <span className="muted">—</span>}</span></td>
+          {!solo && <td>{r.owner ? <span className="who"><Avatar m={r.owner} size="sm" /><span>{firstName(r.owner.display_name)}</span></span> : <span className="muted">—</span>}</td>}
+          {!solo && <td>{r.people.length ? <AvStack list={r.people} max={4} /> : <span className="muted">—</span>}</td>}
+          <td title={`${r.total - r.open} of ${plural(r.total, 'task')} done${p.status === 'paused' ? ' when it was paused' : ''}`}><span className="plprog"><span className={`plbar ${p.status === 'paused' ? 'paused' : ''}`} style={{ ['--c' as string]: p.color }}><i style={{ width: `${r.pct}%` }} /></span>
+            <span className="mono">{r.pct}%</span></span></td>
+          <td className="num">{r.open}</td>
+          <td className="num" style={r.overdue ? { color: 'var(--danger)' } : undefined}>{r.overdue}</td>
+          <td className="num">{r.hours ? hrs(r.hours) : '–'}</td>
+          <td className="date">{p.kind === 'fixed' && p.end_date ? fmtDate(p.end_date) : <span className="muted">—</span>}</td>
+          <td className="date">{nextDue ? <span className={nextDue.cls} title={r.next!.title}>{nextDue.text}</span> : <span className="muted">—</span>}</td>
+          <td className="date">{r.last ? dueLabel(r.last, true).text : <span className="muted">—</span>}</td>
+          {lens.dims.map(d => <td key={d.id}><OptPill dim={d} option={lens.projectDefault(p.id, d.id)} /></td>)}
+        </tr>);
+    }
+  }
+  return (
+    <div className="tbl-wrap"><table className="tl2 pl3">
+      <thead><tr>
+        {head('name', 'Project', 'plname')}{head('status', 'Status')}<th>Goal</th>
+        {!solo && head('owner', 'Owner')}{!solo && <th>People</th>}
+        {head('progress', 'Tasks done')}{head('open', 'Open', 'num')}{head('overdue', 'Overdue', 'num')}{head('hours', 'Hours', 'num')}
+        {head('ends', 'Ends', 'date')}{head('next', 'Next due', 'date')}{head('last', 'Last activity', 'date')}
+        {lens.dims.map(d => <th key={d.id}>{d.name}</th>)}
+      </tr></thead>
+      <tbody>{body.length ? body : <tr><td colSpan={cols} className="muted" style={{ padding: 20 }}>No projects match.</td></tr>}</tbody>
+    </table></div>);
 }
