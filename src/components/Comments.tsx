@@ -160,7 +160,7 @@ export function CommentThread({ target, autoFocus, onCount }: { target: { task_i
         const own = c.author_member_id === ws.member_id;
         if (editing === c.id) return (
           <div key={c.id} className="cmt"><Avatar m={a} size="sm" />
-            <div className="cmain"><Composer members={members} me={ws.member_id} initial={c.body} solo={solo} busy={busy} submitLabel="Save" autoFocus
+            <div className="cmain"><Composer members={members} me={ws.member_id} initial={c.body} solo={solo} busy={busy} submitLabel={t('Save')} autoFocus
               onCancel={() => setEditing(null)} onSubmit={async (b, m) => { const ok = await run(() => updateComment(c.id, b, m)); if (ok) setEditing(null); return ok; }} /></div></div>);
         return (
           <div key={c.id} className="cmt">
@@ -179,7 +179,7 @@ export function CommentThread({ target, autoFocus, onCount }: { target: { task_i
       })}
       {list.length === 0 && !writer && <div className="hint">{t('No comments yet.')}</div>}
       {writer
-        ? <Composer members={members} me={ws.member_id} solo={solo} busy={busy} submitLabel="Comment" autoFocus={autoFocus}
+        ? <Composer members={members} me={ws.member_id} solo={solo} busy={busy} submitLabel={t('Comment')} autoFocus={autoFocus}
             onSubmit={(b, m) => run(() => addComment(ws.workspace_id, ws.member_id, target, b, m))} />
         : <div className="hint">{t('Guests can read comments but not write them.')}</div>}
       {err && <div className="err">{err}</div>}

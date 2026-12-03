@@ -6,6 +6,9 @@
 <title>Goose Planning App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Goose links your goals, projects and tasks so the whole team flies in the same direction. Timeline, tasks, project notebooks, strategy, team and weekly review in one place.">
+<link rel="alternate" hreflang="en" href="https://flightofthegoose.com/">
+<link rel="alternate" hreflang="es" href="https://flightofthegoose.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://flightofthegoose.com/">
 <link rel="icon" type="image/png" href="img/favicon-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,6 +108,8 @@ p{margin:0}
 .top .btn{padding:8px 14px;font-size:15px;flex:none}
 .top .signin{color:var(--ink-muted);text-decoration:none;font-size:15px;flex:none}
 .top .signin:hover{color:var(--ink-fg)}
+.top .lang{color:var(--ink-muted);text-decoration:none;font-size:13.5px;font-weight:550;letter-spacing:.04em;border:1px solid var(--ink-line);border-radius:8px;padding:4px 8px;flex:none}
+.top .lang:hover{color:var(--ink-fg);border-color:var(--ink-muted)}
 .stripe{display:grid;grid-template-rows:3px 2px 1.5px 1.5px}
 .stripe i:nth-child(1){background:var(--yolk)}.stripe i:nth-child(2){background:var(--beak)}.stripe i:nth-child(3){background:var(--ink-chip)}.stripe i:nth-child(4){background:var(--paper)}
 @media (max-width:760px){
@@ -274,6 +279,7 @@ dialog.zoom button{font:inherit;font-size:14px;border:0;border-radius:9px;paddin
       <a class="tab" href="#security" data-tab="security">Security</a>
       <a class="tab" href="#faq" data-tab="faq">FAQ</a>
     </nav>
+    <a class="lang" href="/es/" hreflang="es" lang="es" title="Ver en español">ES</a>
     <!-- The app lives under /app/ on the same domain. -->
     <a class="signin" href="/app/">Sign in</a>
     <a class="btn btn-beak" href="#request">Request access</a>
@@ -674,6 +680,7 @@ dialog.zoom button{font:inherit;font-size:14px;border:0;border-radius:9px;paddin
       <a href="#overview" data-tab-link="overview">Overview</a><a href="#features" data-tab-link="features">Features</a><a href="#why" data-tab-link="why">Why Goose</a>
       <a href="#security" data-tab-link="security">Security</a><a href="#faq" data-tab-link="faq">FAQ</a>
       <a href="/app/">Sign in</a>
+      <a href="/es/" hreflang="es" lang="es">Español</a>
     </nav>
   </div>
 </footer>
@@ -753,8 +760,9 @@ var SHOTS_V = '20261116'; // change this whenever the screenshots in img/app are
     btn.disabled = true; btn.textContent = 'Sending…';
     // With the CAPTCHA on, the request goes through the "request-access" function, which checks it first.
     var url = SB + (TS_KEY ? '/functions/v1/request-access' : '/rest/v1/rpc/request_access');
-    var body = TS_KEY ? { email: email, name: f.name.value, note: f.note.value, token: tsToken }
-                      : { p_email: email, p_name: f.name.value, p_note: f.note.value };
+    var LANG = document.documentElement.lang === 'es' ? 'es' : 'en';   // the approval email is written in the page's language
+    var body = TS_KEY ? { email: email, name: f.name.value, note: f.note.value, token: tsToken, lang: LANG }
+                      : { p_email: email, p_name: f.name.value, p_note: f.note.value, p_lang: LANG };
     fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },

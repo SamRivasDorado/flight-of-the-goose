@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Goose, la app de planificación</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Goose une tus objetivos, proyectos y tareas para que todo el equipo vuele en la misma dirección. Cronograma, tareas, cuadernos de proyecto, estrategia, equipo y revisión semanal en un solo lugar.">
+<link rel="alternate" hreflang="en" href="https://flightofthegoose.com/">
+<link rel="alternate" hreflang="es" href="https://flightofthegoose.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://flightofthegoose.com/">
+<link rel="icon" type="image/png" href="../img/favicon-64.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Geologica:wght@300..700&display=swap">
+<style>
+/* Layout: dark top bar with tabs, one panel per tab; the goose stands on the left of Overview and Why Goose.
+   Colours are the goose's own: near-black outline, feather grey, warm white, beak orange, yolk yellow (the app's "Goose feather" palette). */
+:root{
+  --ink:#18191C;        /* outline, top bar */
+  --ink-fg:#F5F3EE;
+  --ink-muted:#ABA79F;
+  --ink-line:#34363B;
+  --ink-soft:#C9C6BE;  /* text on the dark band (same in both themes) */
+  --ink-faint:#55575E;
+  --ink-chip:#2A2C31;
+  --paper:#FAF8F3;      /* warm white page */
+  --surface:#FFFFFF;
+  --feather:#ECEAE4;    /* feather grey, quiet panels */
+  --feather-2:#DCDAD3;
+  --line:#E4DED2;
+  --fg:#1B1B1D;
+  --muted:#625D55;
+  --faint:#8F887C;
+  --beak:#F28C28;       /* actions */
+  --beak-hover:#E37A14;
+  --beak-fg:#1B1B1D;
+  --beak-text:#B9510C;  /* orange that reads as text on white */
+  --yolk:#F6C343;       /* highlights */
+  --yolk-soft:#FFEFC4;
+   --goose-disc:#F3EFE6;
+  --f-display:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;
+  --f-body:"Geologica",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gut-l:max(20px,env(safe-area-inset-left,0px));
+  --gut-r:max(20px,env(safe-area-inset-right,0px));
+  --shadow:0 1px 2px rgb(24 25 28 / .06),0 12px 32px -12px rgb(24 25 28 / .22);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#0B0B0C;--ink-fg:#F5F3EE;--ink-muted:#9E9A91;--ink-line:#26282D;
+  --paper:#1C1D21;--surface:#25272C;--feather:#2A2C31;--feather-2:#3A3D44;--line:#3A3D44;
+  --fg:#F2F0EB;--muted:#ADA9A1;--faint:#7E7B74;
+  --beak:#F28C28;--beak-hover:#F7A04A;--beak-fg:#141517;--beak-text:#F6C343;--yolk:#F6C343;--yolk-soft:#3A2E12;
+  --goose-disc:#2D3035;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 12px 32px -12px rgb(0 0 0 / .6);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ink:#0B0B0C;--ink-fg:#F5F3EE;--ink-muted:#9E9A91;--ink-line:#26282D;
+  --paper:#1C1D21;--surface:#25272C;--feather:#2A2C31;--feather-2:#3A3D44;--line:#3A3D44;
+  --fg:#F2F0EB;--muted:#ADA9A1;--faint:#7E7B74;
+  --beak:#F28C28;--beak-hover:#F7A04A;--beak-fg:#141517;--beak-text:#F6C343;--yolk:#F6C343;--yolk-soft:#3A2E12;
+  --goose-disc:#2D3035;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 12px 32px -12px rgb(0 0 0 / .6);
+  color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.6;font-weight:350}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--ink)}
+img{max-width:100%;display:block}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--beak);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;line-height:1.12;text-wrap:balance;margin:0;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1180px;margin-inline:auto;padding-left:var(--gut-l);padding-right:var(--gut-r)}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--beak-text)}
+.lede{font-size:19px;color:var(--muted);max-width:60ch}
+
+
+/* ---------- request access ---------- */
+.reqform{display:grid;gap:16px;max-width:520px}
+.reqform label{display:grid;gap:6px;font-weight:550;font-size:15px}
+.reqform input,.reqform textarea{font:inherit;font-weight:400;color:var(--fg);background:var(--surface);border:1px solid var(--feather-2);border-radius:10px;padding:11px 13px;width:100%}
+.reqform textarea{min-height:92px;resize:vertical}
+.reqform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.reqform .msg{font-size:15px;color:var(--muted)}
+.reqform .msg.bad{color:var(--beak-text)}
+.reqdone{max-width:520px;padding:22px;border:1px solid var(--feather-2);border-radius:14px;background:var(--surface)}
+.reqdone h3{margin-bottom:8px}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--ink);color:var(--ink-fg)}
+.top .wrap{display:flex;align-items:center;gap:18px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:700;font-size:22px;flex:none}
+.brand img{width:34px;height:34px;border-radius:9px}
+.tabs{display:flex;gap:2px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{font-family:var(--f-display);font-size:16px;font-weight:500;color:var(--ink-muted);text-decoration:none;padding:7px 12px;border-radius:9px;white-space:nowrap}
+.tab:hover{color:var(--ink-fg);background:rgb(255 255 255 / .07)}
+.tab[aria-current="page"]{background:var(--yolk);color:#18191C;font-weight:650}
+.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:550;font-size:15.5px;text-decoration:none;border-radius:11px;padding:11px 18px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-beak{background:var(--beak);color:var(--beak-fg)}
+.btn-beak:hover{background:var(--beak-hover)}
+.btn-line{border-color:var(--feather-2);color:var(--fg);background:var(--surface)}
+.btn-line:hover{border-color:var(--faint)}
+.top .btn{padding:8px 14px;font-size:15px;flex:none}
+.top .signin{color:var(--ink-muted);text-decoration:none;font-size:15px;flex:none}
+.top .signin:hover{color:var(--ink-fg)}
+.top .lang{color:var(--ink-muted);text-decoration:none;font-size:13.5px;font-weight:550;letter-spacing:.04em;border:1px solid var(--ink-line);border-radius:8px;padding:4px 8px;flex:none}
+.top .lang:hover{color:var(--ink-fg);border-color:var(--ink-muted)}
+.stripe{display:grid;grid-template-rows:3px 2px 1.5px 1.5px}
+.stripe i:nth-child(1){background:var(--yolk)}.stripe i:nth-child(2){background:var(--beak)}.stripe i:nth-child(3){background:var(--ink-chip)}.stripe i:nth-child(4){background:var(--paper)}
+@media (max-width:760px){
+  .top .wrap{flex-wrap:wrap;gap:10px 14px}
+  .tabs{order:3;flex-basis:100%;margin-inline:-6px}
+  .brand{margin-right:auto}
+}
+
+/* ---------- panels ---------- */
+.panel{padding-block:56px 88px}
+.js .panel:not(.on){display:none}
+.panel-head{display:grid;gap:14px;max-width:780px;margin-bottom:40px}
+.panel-head h2{font-size:clamp(32px,4.4vw,48px)}
+
+/* ---------- goose ---------- */
+.goose-stage{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:100%;background:var(--goose-disc);border-radius:50%;border:1px solid var(--line)}
+.goose-stage img{width:58%;height:auto}
+.goose-stage::after{content:"";position:absolute;left:18%;right:18%;bottom:13%;height:4%;border-radius:50%;background:var(--feather-2);opacity:.7;z-index:0}
+.goose-stage img{position:relative;z-index:1;margin-top:-4%}
+
+/* ---------- overview ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:64px;align-items:center}
+.hero h1{font-size:clamp(40px,6vw,68px);font-weight:650}
+.hero h1 em{font-style:italic;font-weight:550;color:var(--beak-text)}
+.hero-text{display:grid;gap:22px;min-width:0}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.trio{display:flex;flex-wrap:wrap;gap:8px 10px;font-size:14px;color:var(--muted);align-items:center}
+.trio b{font-weight:600;color:var(--fg)}
+.trio .arr{color:var(--faint)}
+@media (max-width:860px){.hero{grid-template-columns:1fr;gap:32px}.hero .goose-stage{width:min(280px,70vw);justify-self:start}}
+
+.shot{margin:0;display:grid;gap:12px}
+.frame{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:zoom-in;padding:0;display:block;width:100%;text-align:left;font:inherit;color:inherit}
+.frame .chrome{display:flex;gap:6px;padding:9px 12px;background:var(--feather);border-bottom:1px solid var(--line)}
+.frame .chrome i{width:9px;height:9px;border-radius:50%;background:var(--feather-2)}
+.frame img{width:100%;height:auto;aspect-ratio:1600/965}
+.shot figcaption{font-size:14px;color:var(--muted)}
+.overview-shot{margin-top:72px}
+
+/* flight band: the one bold moment */
+.flight{background:var(--ink);color:var(--ink-fg);margin-top:88px;border-radius:22px;overflow:hidden}
+.flight-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;padding:48px clamp(22px,4vw,56px)}
+.flight h2{font-size:clamp(30px,3.6vw,42px)}
+.flight .eyebrow{color:var(--yolk)}
+.flight-intro{display:flex;flex-direction:column;gap:16px}
+.flight-intro p{color:var(--ink-muted);max-width:46ch}
+.vee{width:100%;max-width:420px;height:auto;margin:auto;padding-block:24px}
+.vee .bird{fill:var(--ink-soft)}
+.vee .lead{fill:var(--yolk)}
+.vee .air{stroke:var(--ink-faint);stroke-width:1.4;fill:none;stroke-dasharray:3 5}
+.vee text{fill:var(--ink-muted);font:500 12px var(--f-body)}
+.lessons{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lessons li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--ink-line)}
+.lessons li:first-child{border-top:0;padding-top:0}
+.lessons .ic{width:44px;height:44px;border-radius:12px;background:var(--ink-chip);display:grid;place-items:center;color:var(--yolk)}
+.lessons .ic svg{width:22px;height:22px}
+.lessons h3{font-family:var(--f-body);font-size:17px;font-weight:600;letter-spacing:0;margin-bottom:4px}
+.lessons p{color:var(--ink-soft);font-size:15px}
+.lessons .inapp{display:block;margin-top:8px;font-size:14px;color:var(--ink-fg)}
+.lessons .inapp b{color:var(--beak);font-weight:600}
+@media (max-width:900px){.flight-in{grid-template-columns:1fr;gap:32px}}
+
+.levels{margin-top:88px;display:grid;gap:28px}
+.levels h2{font-size:clamp(28px,3.4vw,38px)}
+.ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+.rung{padding:26px 26px 28px;display:grid;gap:8px;align-content:start;position:relative}
+.rung + .rung{border-left:1px solid var(--line)}
+.rung .lvl{font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.rung h3{font-size:24px}
+.rung p{color:var(--muted);font-size:15px}
+.rung .ex{margin-top:6px;font-size:14px;padding:8px 11px;border-radius:9px;background:var(--feather);color:var(--fg)}
+@media (max-width:760px){.ladder{grid-template-columns:1fr}.rung + .rung{border-left:0;border-top:1px solid var(--line)}}
+
+/* ---------- features ---------- */
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:48px}
+.chip{font-size:14.5px;text-decoration:none;padding:7px 14px;border-radius:999px;border:1px solid var(--feather-2);background:var(--surface);color:var(--fg)}
+.chip:hover{border-color:var(--beak)}
+.feature{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:48px;align-items:start;padding-block:48px;border-top:1px solid var(--line);scroll-margin-top:90px}
+.feature:first-of-type{border-top:0;padding-top:0}
+.feature-text{display:grid;gap:14px;position:sticky;top:110px}
+.feature h3{font-size:30px}
+.feature .what{color:var(--muted)}
+.ticks{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:9px;font-size:15px}
+.ticks li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px}
+.ticks li::before{content:"";width:8px;height:8px;margin-top:9px;border-radius:2px;background:var(--beak);transform:rotate(45deg)}
+.switch{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--feather);justify-self:start}
+.switch button{font:inherit;font-size:14px;border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--surface);color:var(--fg);font-weight:550;box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.soon{margin-top:24px;padding:28px;border-radius:16px;background:var(--yolk-soft);display:grid;gap:10px}
+.soon h3{font-size:22px}
+.soon ul{margin:0;padding-left:20px;color:var(--fg);display:grid;gap:4px;font-size:15px}
+@media (max-width:900px){.feature{grid-template-columns:1fr;gap:24px}.feature-text{position:static}}
+
+/* ---------- why ---------- */
+.why{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:64px;align-items:start}
+.why-side{position:sticky;top:110px;display:grid;gap:22px}
+.why-side .goose-stage{width:100%}
+.why-side blockquote{margin:0;font-family:var(--f-display);font-size:21px;line-height:1.35;font-weight:500;font-style:italic;color:var(--fg)}
+.why-side cite{display:block;margin-top:8px;font:normal 14px var(--f-body);color:var(--muted)}
+.reasons{display:grid;gap:0}
+.reason{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:28px;padding:26px 0;border-top:1px solid var(--line)}
+.reason:first-child{border-top:0;padding-top:4px}
+.reason h3{font-size:22px}
+.reason p{color:var(--muted)}
+.reason p + p{margin-top:8px}
+.for{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.for span{font-size:14px;padding:5px 12px;border-radius:999px;background:var(--feather)}
+@media (max-width:900px){.why{grid-template-columns:1fr;gap:36px}.why-side{position:static;grid-template-columns:minmax(0,160px) minmax(0,1fr);align-items:center}}
+@media (max-width:640px){.reason{grid-template-columns:1fr;gap:8px}}
+@media (max-width:480px){.why-side{grid-template-columns:1fr}.why-side .goose-stage{width:180px}}
+
+/* ---------- security ---------- */
+.sec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.sec{padding:24px;border-radius:16px;border:1px solid var(--line);background:var(--surface);display:grid;gap:10px;align-content:start}
+.sec .ic{width:40px;height:40px;border-radius:11px;background:var(--yolk-soft);color:var(--beak-text);display:grid;place-items:center}
+.sec .ic svg{width:20px;height:20px}
+.sec h3{font-family:var(--f-body);font-size:17px;font-weight:600;letter-spacing:0}
+.sec p{color:var(--muted);font-size:15px}
+@media (max-width:900px){.sec-grid{grid-template-columns:1fr}}
+.access{margin-top:56px;display:grid;gap:18px}
+.access h2{font-size:clamp(26px,3vw,34px)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+th,td{text-align:left;padding:14px 18px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600;background:var(--feather)}
+td:first-child{font-weight:600;white-space:nowrap}
+.lvlbadge{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px;border:1px solid var(--beak-text);color:var(--beak-text)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin:0;padding:0;list-style:none;font-size:15px;color:var(--muted)}
+.rules b{color:var(--fg);font-weight:600}
+@media (max-width:760px){.rules{grid-template-columns:1fr}}
+
+/* ---------- faq ---------- */
+.faq{display:grid;gap:10px;max-width:820px}
+.faq details{border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.faq summary{cursor:pointer;list-style:none;padding:18px 22px;font-weight:550;font-size:17px;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--f-display);font-size:22px;line-height:1;color:var(--beak-text);flex:none}
+.faq details[open] summary::after{content:"–"}
+.faq details > div{padding:0 22px 20px;color:var(--muted);display:grid;gap:8px;max-width:68ch}
+
+/* ---------- footer ---------- */
+.foot{border-top:1px solid var(--line);padding-block:32px 40px;color:var(--muted);font-size:14px}
+.foot .wrap{display:flex;gap:16px 28px;flex-wrap:wrap;align-items:center}
+.foot .brand{font-size:18px;color:var(--fg)}
+.foot .brand img{width:28px;height:28px;border-radius:7px}
+.foot nav{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto}
+.foot nav a{text-decoration:none}
+.foot nav a:hover{color:var(--fg)}
+
+/* ---------- zoom ---------- */
+dialog.zoom{border:0;padding:0;background:transparent;max-width:min(1500px,96vw);width:100%}
+dialog.zoom::backdrop{background:rgb(11 11 12 / .82)}
+dialog.zoom img{width:100%;height:auto;border-radius:12px}
+dialog.zoom form{position:absolute;top:10px;right:10px}
+dialog.zoom button{font:inherit;font-size:14px;border:0;border-radius:9px;padding:7px 12px;background:var(--ink);color:var(--ink-fg);cursor:pointer}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#overview"><img src="../img/goose-tile-96.png" alt="" width="34" height="34">Goose</a>
+    <nav class="tabs" aria-label="Secciones">
+      <a class="tab" href="#overview" data-tab="overview">Inicio</a>
+      <a class="tab" href="#features" data-tab="features">Funciones</a>
+      <a class="tab" href="#why" data-tab="why">Por qué Goose</a>
+      <a class="tab" href="#security" data-tab="security">Seguridad</a>
+      <a class="tab" href="#faq" data-tab="faq">Preguntas</a>
+    </nav>
+    <a class="lang" href="/" hreflang="en" lang="en" title="View in English">EN</a>
+    <!-- La app está en /app/ del mismo dominio; ?lang=es la abre en español. -->
+    <a class="signin" href="/app/?lang=es">Iniciar sesión</a>
+    <a class="btn btn-beak" href="#request">Solicitar acceso</a>
+  </div>
+  <div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</header>
+
+<main>
+
+<!-- ===================== OVERVIEW ===================== -->
+<section class="panel" data-panel="overview" aria-label="Inicio">
+  <div class="wrap">
+    <div class="hero">
+      <div class="goose-stage"><img src="../img/goose.webp" alt="La mascota de Goose" width="640" height="857"></div>
+      <div class="hero-text">
+        <span class="eyebrow">Planificación para equipos técnicos y de consultoría</span>
+        <h1>Objetivos, proyectos y tareas, <em>volando en formación.</em></h1>
+        <p class="lede">Goose une lo que tu equipo quiere conseguir con los proyectos y las tareas que lo hacen posible. Todos ven el mismo plan, cada persona ve el trabajo en el que participa y revisar una semana lleva un minuto.</p>
+        <div class="cta">
+          <a class="btn btn-beak" href="#request">Solicitar acceso</a>
+          <a class="btn btn-line" href="#features" data-tab-link="features">Ver qué hace</a>
+        </div>
+        <div class="trio" aria-label="Cómo se organiza Goose"><b>Estrategia</b><span class="arr">→</span><b>Proyectos</b><span class="arr">→</span><b>Tareas</b><span>· un plan, tres niveles de detalle</span></div>
+      </div>
+    </div>
+
+    <figure class="shot overview-shot">
+      <button class="frame" type="button" data-zoom aria-label="Ampliar la captura del Cronograma">
+        <span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/timeline-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/timeline.webp?v=20261116" alt="Cronograma de Goose: los objetivos como bandas arriba, un carril por proyecto y las tareas en su fecha de vencimiento" width="1600" height="965" loading="eager"></picture>
+      </button>
+      <figcaption>El Cronograma, la pantalla de inicio de Goose: los objetivos arriba, un carril por proyecto y cada tarea en su fecha de vencimiento.</figcaption>
+    </figure>
+
+    <div class="flight">
+      <div class="flight-in">
+        <div class="flight-intro">
+          <span class="eyebrow">Por qué un ganso</span>
+          <h2>Cómo vuelan juntos los gansos</h2>
+          <p>Los gansos cruzan continentes enteros dos veces al año, y lo hacen en equipo. La V en la que vuelan es una forma de trabajar, y se parece mucho a cómo trabajan los buenos equipos de proyecto.</p>
+          <svg class="vee" viewBox="0 0 420 250" aria-hidden="true">
+            <defs><path id="bird" d="M0 0 C-6 -9 -15 -12 -24 -10 C-16 -6 -9 -2 -4 3 L0 8 L4 3 C9 -2 16 -6 24 -10 C15 -12 6 -9 0 0 Z"/></defs>
+            <path class="air" d="M206 50 C236 70 258 86 286 112"/><path class="air" d="M206 50 C176 70 154 86 126 112"/>
+            <path class="air" d="M290 126 C318 150 338 166 364 190"/><path class="air" d="M122 126 C94 150 74 166 48 190"/>
+            <use href="#bird" class="lead" transform="translate(206 44)"/>
+            <use href="#bird" class="bird" transform="translate(248 82) scale(.92)"/><use href="#bird" class="bird" transform="translate(164 82) scale(.92)"/>
+            <use href="#bird" class="bird" transform="translate(290 120) scale(.86)"/><use href="#bird" class="bird" transform="translate(122 120) scale(.86)"/>
+            <use href="#bird" class="bird" transform="translate(330 158) scale(.8)"/><use href="#bird" class="bird" transform="translate(84 158) scale(.8)"/>
+            <use href="#bird" class="bird" transform="translate(368 196) scale(.74)"/><use href="#bird" class="bird" transform="translate(46 196) scale(.74)"/>
+            <text x="206" y="18" text-anchor="middle">quien va en cabeza cambia durante el vuelo</text>
+            <text x="206" y="240" text-anchor="middle">cada ave aprovecha el aire que sube del ala de delante</text>
+          </svg>
+        </div>
+        <ul class="lessons">
+          <li>
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-1 5-4 9-4s6 3 9 4"/><path d="M3 11c3-1 5-4 9-4s6 3 9 4"/></svg></span>
+            <div><h3>Comparten el impulso</h3>
+              <p>Cada ganso vuela un poco por detrás y a un lado del de delante, donde sube el aire que se escapa de la punta de su ala. En la V, cada ave gasta menos energía de la que gastaría volando sola.</p>
+              <span class="inapp"><b>En Goose:</b> un plan compartido. El Cronograma muestra cada proyecto y cada plazo, para que nadie tire en contra del resto del equipo.</span></div>
+          </li>
+          <li>
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>
+            <div><h3>Se turnan en cabeza</h3>
+              <p>Ir en cabeza es lo más duro, porque no hay aire que suba para aprovecharlo. Las aves de la V se intercambian, así que el esfuerzo de delante se reparte entre toda la bandada.</p>
+              <span class="inapp"><b>En Goose:</b> cada proyecto tiene una persona responsable y cada equipo un líder, y ambos se pueden traspasar fácilmente.</span></div>
+          </li>
+          <li>
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <div><h3>No dejan de llamarse</h3>
+              <p>Los gansos se llaman sin parar mientras vuelan, algo que al parecer ayuda a la bandada a mantenerse unida y a guardar las distancias.</p>
+              <span class="inapp"><b>En Goose:</b> cuadernos de proyecto para reuniones y decisiones, y un resumen semanal que puedes copiar y enviar.</span></div>
+          </li>
+          <li>
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg></span>
+            <div><h3>Aprenden la ruta juntos</h3>
+              <p>Los gansos jóvenes migran con sus padres y aprenden el camino volándolo, escala a escala.</p>
+              <span class="inapp"><b>En Goose:</b> las notas, las decisiones y las tareas se quedan con el proyecto, así que quien se incorpora a mitad de camino ve toda la ruta hecha.</span></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="levels">
+      <h2>Un plan, tres niveles de detalle</h2>
+      <div class="ladder">
+        <div class="rung"><span class="lvl">Nivel 1</span><h3>Estrategia</h3><p>Los resultados que persigue el equipo este año, con subobjetivos, responsables y estado.</p><span class="ex">Más trabajo con clientes recurrentes · va bien</span></div>
+        <div class="rung"><span class="lvl">Nivel 2</span><h3>Proyectos</h3><p>Proyectos con fecha de fin y proyectos continuos sin ella, cada uno vinculado a los objetivos a los que sirve.</p><span class="ex">Estudio del campo Brightwater · termina el 18 dic</span></div>
+        <div class="rung"><span class="lvl">Nivel 3</span><h3>Tareas</h3><p>El trabajo del día a día, con responsable, fecha de vencimiento, subtareas y tiempo dedicado, que se suman al progreso.</p><span class="ex">Enviar el borrador del mapa de fracturas · hoy</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FEATURES ===================== -->
+<section class="panel" data-panel="features" aria-label="Funciones">
+  <div class="wrap">
+    <div class="panel-head">
+      <span class="eyebrow">Funciones</span>
+      <h2>Todo lo que un equipo de proyecto consulta en una semana</h2>
+      <p class="lede">Estas pantallas salen de un espacio de trabajo de demostración de una consultora inventada, Alder Ridge Consulting. Las personas, los clientes y los proyectos son ficticios.</p>
+    </div>
+    <nav class="subnav" aria-label="Funciones">
+      <a class="chip" href="#f-timeline">Cronograma</a><a class="chip" href="#f-strategy">Estrategia</a><a class="chip" href="#f-projects">Proyectos y cuadernos</a><a class="chip" href="#f-tasks">Tareas</a>
+      <a class="chip" href="#f-review">Revisión</a><a class="chip" href="#f-team">Equipo</a><a class="chip" href="#f-insights">Análisis</a><a class="chip" href="#f-dimensions">Dimensiones y la Lente</a>
+    </nav>
+
+    <article class="feature" id="f-timeline">
+      <div class="feature-text">
+        <span class="eyebrow">Cronograma</span><h3>Todo el año en una pantalla</h3>
+        <p class="what">Los objetivos recorren la parte de arriba. Cada proyecto tiene su carril, con sus tareas en su fecha de vencimiento.</p>
+        <ul class="ticks">
+          <li>Bandas sólidas para los proyectos con fecha de fin y rayadas para el trabajo continuo sin fecha de fin</li>
+          <li>Las tareas vencidas, rodeadas en rojo, para que los retrasos salten a la vista</li>
+          <li>Zoom de semanas, meses y trimestres, y vuelta a hoy con un clic</li>
+        </ul>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Ampliar"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/timeline-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/timeline.webp?v=20261116" alt="Cronograma con las bandas de los objetivos y los carriles de los proyectos" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-strategy">
+      <div class="feature-text">
+        <span class="eyebrow">Estrategia</span><h3>Objetivos que se ven volar</h3>
+        <p class="what">Define objetivos y subobjetivos con una persona responsable y un periodo, y vincula los proyectos que les sirven. En la vista Travesía, el equipo vuela cada objetivo en bandada, del nido a la bandera.</p>
+        <ul class="ticks">
+          <li>El progreso sale de los proyectos, las tareas y los subobjetivos vinculados, o de un valor que fijes tú</li>
+          <li>El estado se calcula frente al calendario, y el tiempo que hace sobre cada objetivo lo muestra; fíjalo a mano cuando sepas algo más</li>
+          <li>Una bitácora de vuelo del trabajo hecho por trimestre, y quién va en cabeza o se queda atrás esta semana</li>
+          <li>Cada objetivo tiene un color, un símbolo y una etiqueta corta que lo acompaña en tareas, proyectos y la Lente</li>
+        </ul>
+        <div class="switch" role="group" aria-label="Vista de Estrategia">
+          <button type="button" aria-pressed="true" data-shot="strategy-journey">Travesía</button>
+          <button type="button" aria-pressed="false" data-shot="strategy">Objetivos</button>
+        </div>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/strategy-journey-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/strategy-journey.webp?v=20261116" alt="Travesía de Estrategia: cada objetivo como un paisaje, con la bandada del equipo volando del nido hacia la bandera" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-projects">
+      <div class="feature-text">
+        <span class="eyebrow">Proyectos y cuadernos</span><h3>Notas que se convierten en tareas</h3>
+        <p class="what">Cada proyecto tiene un cuaderno para reuniones, notas y decisiones. Cualquier línea puede convertirse en una tarea, vinculada al sitio de donde salió.</p>
+        <ul class="ticks">
+          <li>Muro de proyectos con estado, progreso, tareas abiertas y vencidas, y actividad reciente</li>
+          <li>Las decisiones, reunidas al lado, para que nadie pregunte «¿qué habíamos acordado?»</li>
+          <li>La lista, el tablero y el calendario del propio proyecto, a un clic</li>
+        </ul>
+        <div class="switch" role="group" aria-label="Vista de proyecto">
+          <button type="button" aria-pressed="true" data-shot="project-notebook">Cuaderno</button>
+          <button type="button" aria-pressed="false" data-shot="projects">Muro de proyectos</button>
+        </div>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/project-notebook-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/project-notebook.webp?v=20261116" alt="Cuaderno de proyecto con notas de reuniones, decisiones y tareas abiertas" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-tasks">
+      <div class="feature-text">
+        <span class="eyebrow">Tareas</span><h3>Lista, tablero o calendario</h3>
+        <p class="what">Las mismas tareas en la vista que mejor encaja en cada momento.</p>
+        <ul class="ticks">
+          <li>Lista agrupada por fecha de vencimiento, por proyecto o por cualquier dimensión</li>
+          <li>Tablero: arrastra entre Por hacer, En curso y Hechas</li>
+          <li>Calendario: suelta una tarea en otro día para moverla o copiarla allí</li>
+          <li>Panel de la tarea con responsable, colaboradores, subtareas, objetivo y tiempo dedicado</li>
+          <li>Tareas que se repiten, y comentarios donde @ trae a un compañero a la conversación</li>
+        </ul>
+        <div class="switch" role="group" aria-label="Vista de tareas">
+          <button type="button" aria-pressed="true" data-shot="tasks-list">Lista</button>
+          <button type="button" aria-pressed="false" data-shot="tasks-board">Tablero</button>
+          <button type="button" aria-pressed="false" data-shot="tasks-calendar">Calendario</button>
+          <button type="button" aria-pressed="false" data-shot="task-panel">Panel de la tarea</button>
+        </div>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture id="tasks-pic"><source srcset="../img/app/es/tasks-list-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/tasks-list.webp?v=20261116" alt="Lista de tareas agrupada por fecha de vencimiento" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-review">
+      <div class="feature-text">
+        <span class="eyebrow">Revisión</span><h3>El repaso semanal, hecho en un minuto</h3>
+        <p class="what">Elige un periodo y Goose te muestra lo que se hizo, lo que se retrasó y lo que viene.</p>
+        <ul class="ticks">
+          <li>Un resumen redactado, listo para editar y copiar en un correo o un chat, o en forma de lista</li>
+          <li>Objetivos y proyectos uno al lado del otro: progreso, cuánto avanzaron en el periodo y el tiempo dedicado</li>
+          <li>Tareas retrasadas con arreglos de un clic: hecha, el lunes que viene, una semana más tarde</li>
+        </ul>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/review-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/review.webp?v=20261116" alt="Página de Revisión de los últimos 30 días" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-team">
+      <div class="feature-text">
+        <span class="eyebrow">Equipo</span><h3>Quién lleva qué</h3>
+        <p class="what">Una tarjeta por persona con las tareas de las que es responsable y en las que ayuda, lo vencido, lo terminado y su próxima ausencia.</p>
+        <ul class="ticks">
+          <li>«Quién trabaja en qué»: personas frente a proyectos, con los totales de cada uno</li>
+          <li>Festivos: los calendarios de cada país y los días libres de todos en un solo lugar</li>
+          <li>Copia la tabla o la tarjeta de una persona como imagen, para una diapositiva o un mensaje</li>
+          <li>Equipos con líder y color; invita a personas como Administrador, Gestor, Miembro o Invitado</li>
+        </ul>
+        <div class="switch" role="group" aria-label="Vista de equipo">
+          <button type="button" aria-pressed="true" data-shot="team">Personas</button>
+          <button type="button" aria-pressed="false" data-shot="team-matrix">Quién trabaja en qué</button>
+          <button type="button" aria-pressed="false" data-shot="team-holidays">Festivos</button>
+        </div>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/team-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/team.webp?v=20261116" alt="Página Equipo con una tarjeta por persona" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-insights">
+      <div class="feature-text">
+        <span class="eyebrow">Análisis</span><h3>Crea el gráfico que necesitas</h3>
+        <p class="what">Las cifras clave arriba y un creador de gráficos debajo: elige por qué agrupar, qué tareas, qué medir y qué proyectos.</p>
+        <ul class="ticks">
+          <li>Tareas abiertas, vencidas, horas de los últimos 30 días y porcentaje de tareas hechas</li>
+          <li>Cuenta tareas o suma horas por proyecto, estado, mes de vencimiento o cualquier dimensión</li>
+          <li>Guarda los gráficos que usas en tu propio panel</li>
+        </ul>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/insights-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/insights.webp?v=20261116" alt="Página de Análisis con las cifras clave y un gráfico de horas por proyecto" width="1600" height="965" loading="lazy"></picture></button></figure>
+    </article>
+
+    <article class="feature" id="f-dimensions">
+      <div class="feature-text">
+        <span class="eyebrow">Dimensiones y la Lente</span><h3>Ordena el trabajo a tu manera</h3>
+        <p class="what">Añade tus propias etiquetas, como prioridad, cliente, región o disciplina, con las opciones y los colores que elijas. Ponlas una vez en un proyecto y sus tareas las heredan.</p>
+        <ul class="ticks">
+          <li>Cada tarea muestra su propio valor, o el que toma de su proyecto</li>
+          <li>Agrupa la lista de tareas, los gráficos de Análisis y la Revisión semanal por cualquier dimensión, o por dos a la vez, como Región × Prioridad</li>
+          <li>La barra de la Lente filtra todas las pantallas por persona, equipo, proyecto o dimensión</li>
+        </ul>
+      </div>
+      <figure class="shot"><button class="frame" type="button" data-zoom aria-label="Enlarge"><span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span>
+        <picture><source srcset="../img/app/es/dimensions-dark.webp?v=20261116" media="(prefers-color-scheme: dark)"><img src="../img/app/es/dimensions.webp?v=20261116" alt="Lista de tareas agrupada por región, con las etiquetas de Prioridad, Región y Cliente y la barra de la Lente arriba" width="1600" height="965" loading="lazy"></picture></button>
+        <figcaption>La lista de tareas agrupada por Región. Las etiquetas rellenas están puestas en la tarea; las discontinuas vienen de su proyecto.</figcaption></figure>
+    </article>
+
+    <div class="soon">
+      <span class="eyebrow">En marcha</span>
+      <h3>Lo próximo en el plan de vuelo</h3>
+      <ul>
+        <li>Una vista compacta para espacios con muchos proyectos</li>
+        <li>Tus propias imágenes y paisajes para los objetivos</li>
+        <li>Tu paleta de colores y tus vistas, contigo en todos tus dispositivos</li>
+        <li>Vista adaptada al móvil</li>
+        <li>Archivos adjuntos en las tareas</li>
+        <li>Tus fechas de Goose en el calendario de Google o de Outlook</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== WHY GOOSE ===================== -->
+<section class="panel" data-panel="why" aria-label="Por qué Goose">
+  <div class="wrap">
+    <div class="why">
+      <aside class="why-side">
+        <div class="goose-stage"><img src="../img/goose.webp" alt="The Goose mascot" width="640" height="857"></div>
+        <blockquote>Otras herramientas enumeran tus tareas. Goose te enseña adónde te llevan.</blockquote>
+      </aside>
+      <div>
+        <div class="panel-head">
+          <span class="eyebrow">Por qué Goose</span>
+          <h2>Hecho para equipos cuyo trabajo es en parte proyecto y en parte continuo</h2>
+          <p class="lede">Goose nació como herramienta para la consultoría técnica, donde un estudio para un cliente con un plazo estricto convive con trabajo que nunca termina del todo. Las apps de tareas genéricas resuelven lo uno o lo otro.</p>
+        </div>
+        <div class="reasons">
+          <div class="reason"><h3>Plazos y trabajo continuo, juntos</h3>
+            <p>Los proyectos con fecha de fin terminan; la formación, las publicaciones y la atención a clientes, no. Goose trata bien ambas cosas, así que el trabajo continuo sigue a la vista en lugar de esconderse en una lista de pendientes.</p></div>
+          <div class="reason"><h3>Una estrategia que se puede comprobar</h3>
+            <p>Los objetivos están vinculados a proyectos y tareas reales, así que su progreso se actualiza a medida que se hace el trabajo. Puedes ver qué objetivo se está quedando atrás antes de la reunión trimestral.</p></div>
+          <div class="reason"><h3>Notas de reunión que no se pierden</h3>
+            <p>Escribe las notas donde vive el proyecto. Convierte cualquier línea en una tarea con un clic y deja las decisiones donde la siguiente persona las va a encontrar.</p></div>
+          <div class="reason"><h3>Los clientes pueden asomarse</h3>
+            <p>Invita a un cliente como Invitado y verá su proyecto, en solo lectura, y nada más de tu espacio de trabajo.</p></div>
+          <div class="reason"><h3>Tranquila de usar</h3>
+            <p>Un menú corto, palabras claras y un botón Crear o Guardar en cada formulario, para que siempre sepas cuándo se ha guardado algo.</p></div>
+          <div class="reason"><h3>Para quién es</h3>
+            <div><p>Equipos pequeños y medianos que llevan proyectos para clientes o para sí mismos.</p>
+            <div class="for"><span>Consultoras</span><span>Equipos de ingeniería y geociencias</span><span>Grupos de investigación</span><span>Agencias y estudios</span><span>Profesionales autónomos</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECURITY ===================== -->
+<section class="panel" data-panel="security" aria-label="Seguridad">
+  <div class="wrap">
+    <div class="panel-head">
+      <span class="eyebrow">Seguridad y privacidad</span>
+      <h2>Cada persona ve solo aquello en lo que participa</h2>
+      <p class="lede">El trabajo para clientes es confidencial, así que Goose decide quién ve qué en el servidor, antes de que nada llegue al navegador.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <h3>Reglas que aplica la base de datos</h3><p>La propia base de datos comprueba la visibilidad de cada fila de datos. El navegador de una persona nunca recibe un proyecto o una tarea que no tiene permiso para ver.</p></div>
+      <div class="sec"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+        <h3>Datos en la UE</h3><p>Tu espacio de trabajo se guarda en un centro de datos en Irlanda.</p></div>
+      <div class="sec"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span>
+        <h3>Contraseña o enlace por correo</h3><p>Inicia sesión con correo y contraseña, o pide en su lugar un enlace de un solo uso. Las cuentas nuevas confirman antes su dirección de correo.</p></div>
+      <div class="sec"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        <h3>Probado en cada cambio</h3><p>Cada actualización pasa comprobaciones automáticas que entran como administrador, miembro, invitado y alguien de fuera, y confirman qué puede ver y cambiar cada uno.</p></div>
+      <div class="sec"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+        <h3>Espacios de trabajo separados</h3><p>Cada espacio de trabajo está aislado de los demás. Puedes pertenecer a varios, con un nivel de acceso distinto en cada uno.</p></div>
+      <div class="sec"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11l2 2 3.5-3.5"/></svg></span>
+        <h3>Tú eliges quién entra</h3><p>Solo quien administra invita a personas y fija su nivel de acceso. Al quitar a alguien, sus proyectos vuelven a quien administra.</p></div>
+    </div>
+
+    <div class="access">
+      <h2>Niveles de acceso</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th scope="col">Nivel</th><th scope="col">Ve</th><th scope="col">Puede</th><th scope="col">Persona típica</th></tr></thead>
+          <tbody>
+            <tr><td><span class="lvlbadge">Administrador</span></td><td>Todo el espacio de trabajo</td><td>Todo, incluido invitar a personas y gestionar equipos</td><td>Quien es dueño del espacio</td></tr>
+            <tr><td><span class="lvlbadge">Gestor</span></td><td>Todo el espacio de trabajo</td><td>Crear objetivos y proyectos, revisar el trabajo de cualquiera, editar los equipos que lidera</td><td>Jefe de proyecto o de equipo</td></tr>
+            <tr><td><span class="lvlbadge">Miembro</span></td><td>Sus proyectos y tareas</td><td>Trabajar en las tareas de sus proyectos; su revisión abarca sus propias tareas</td><td>Alguien del equipo</td></tr>
+            <tr><td><span class="lvlbadge">Invitado</span></td><td>Los proyectos a los que le invitan</td><td>Solo lectura</td><td>Un cliente</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="rules">
+        <li><b>Los proyectos</b> los ven su responsable, las personas del proyecto y los equipos con los que se comparten. Entrar en un proyecto te da todo: tareas y cuaderno.</li>
+        <li><b>Las tareas</b> se ven cuando puedes ver su proyecto, o cuando eres su responsable, colaboras en ellas o las creaste.</li>
+        <li><b>Los objetivos</b> los ve su responsable y cualquiera que pueda ver un proyecto o una tarea vinculados.</li>
+        <li><b>Los puestos</b> son solo etiquetas. El acceso depende únicamente del nivel que fija quien administra.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== REQUEST ACCESS ===================== -->
+<section class="panel" data-panel="request" aria-label="Solicitar acceso">
+  <div class="wrap">
+    <div class="panel-head">
+      <span class="eyebrow">Solicitar acceso</span>
+      <h2>Por ahora, a Goose solo se entra con invitación</h2>
+      <p class="lede">Cuéntanos quién eres y te avisaremos cuando tu plaza esté lista. Pedirla es gratis, y una persona lee cada solicitud.</p>
+    </div>
+    <form class="reqform" id="reqform" novalidate>
+      <label>Tu correo<input type="email" name="email" autocomplete="email" required maxlength="200" placeholder="nombre@empresa.com"></label>
+      <label>Tu nombre<input type="text" name="name" autocomplete="name" maxlength="120"></label>
+      <label>¿Para qué usarías Goose? (opcional)<textarea name="note" maxlength="1000"></textarea></label>
+      <div class="hp" aria-hidden="true"><label>Deja esto vacío<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="cf-turnstile" id="reqcaptcha" hidden></div>
+      <p class="msg bad" id="reqmsg" role="alert" hidden></p>
+      <div><button class="btn btn-beak" type="submit" id="reqbtn">Solicitar acceso</button></div>
+      <p class="msg">¿Ya te han aprobado o invitado? <a href="/app/?lang=es">Inicia sesión</a>.</p>
+    </form>
+    <div class="reqdone" id="reqdone" hidden>
+      <h3>Solicitud recibida</h3>
+      <p>Gracias. Te escribiremos a la dirección que nos has dado cuando tu plaza esté lista.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section class="panel" data-panel="faq" aria-label="Preguntas frecuentes">
+  <div class="wrap">
+    <div class="panel-head">
+      <span class="eyebrow">Preguntas</span>
+      <h2>Lo que nos suelen preguntar</h2>
+    </div>
+    <div class="faq">
+      <details open><summary>¿Puedo usar Goose por mi cuenta?</summary>
+        <div><p>Sí. Cada persona aprobada tiene su propio espacio de trabajo, donde es administradora y puede planificar objetivos, proyectos y tareas por su cuenta. Mientras trabajas en solitario, el modo individual oculta todo lo relativo a equipos. Invita a otras personas cuando quieras.</p></div></details>
+      <details><summary>¿Puedo estar en más de un espacio de trabajo?</summary>
+        <div><p>Sí. Tu propio espacio y todos aquellos a los que te inviten están bajo un mismo inicio de sesión, y puedes pasar de uno a otro. Tu nivel de acceso puede ser distinto en cada uno.</p></div></details>
+      <details><summary>¿Mis clientes pueden ver su proyecto?</summary>
+        <div><p>Invítalos como Invitado. Verán los proyectos en los que estén, en solo lectura, y nada más.</p></div></details>
+      <details><summary>¿Qué diferencia hay entre un proyecto con fecha de fin y uno continuo?</summary>
+        <div><p>Un proyecto con fecha de fin termina en una fecha, como un estudio para un cliente. Un proyecto continuo sigue en marcha, como la formación o las publicaciones. Ambos pueden servir a objetivos, y el Cronograma los dibuja de forma distinta para que los distingas.</p></div></details>
+      <details><summary>¿Cómo se calcula el progreso de un objetivo?</summary>
+        <div><p>A partir de lo que está vinculado al objetivo: las tareas de sus proyectos, las tareas vinculadas directamente y sus subobjetivos. Si aún no hay nada vinculado, el progreso lo fijas tú.</p></div></details>
+      <details><summary>¿Dónde se guardan mis datos?</summary>
+        <div><p>En la Unión Europea, en un centro de datos en Irlanda. Puedes exportarlo todo a Excel o CSV, o descargar una copia de seguridad completa, cuando quieras. Quién puede ver qué lo controla la base de datos, no la página de tu navegador.</p></div></details>
+      <details><summary>¿Por qué se llama Goose?</summary>
+        <div><p><i>Goose</i> significa «ganso» en inglés. Los gansos recorren miles de kilómetros volando juntos: reparten el esfuerzo, se turnan en cabeza y no dejan de comunicarse en todo el camino. Ese es el tipo de trabajo en equipo para el que está hecho Goose.</p></div></details>
+      <details><summary>¿Cómo se desarrolla Goose?</summary>
+        <div><p>Goose se ha desarrollado con ayuda de la IA, pero nace de problemas reales a los que se enfrentan personas muy reales. Espero que esta herramienta te ayude tanto como me ayuda a mí.</p><p>S.</p></div></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <a class="brand" href="#overview"><img src="../img/goose-tile-96.png" alt="" width="28" height="28">Goose</a>
+    <span>© 2026 Goose</span>
+    <nav aria-label="Pie de página">
+      <a href="#overview" data-tab-link="overview">Inicio</a><a href="#features" data-tab-link="features">Funciones</a><a href="#why" data-tab-link="why">Por qué Goose</a>
+      <a href="#security" data-tab-link="security">Seguridad</a><a href="#faq" data-tab-link="faq">Preguntas</a>
+      <a href="/app/?lang=es">Iniciar sesión</a>
+      <a href="/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+
+<dialog class="zoom" id="zoom" aria-label="Captura de pantalla">
+  <form method="dialog"><button type="submit">Cerrar</button></form>
+  <img alt="" id="zoom-img">
+</dialog>
+
+<script>
+var SHOTS_V = '20261116'; // change this whenever the screenshots in img/app are retaken
+(function () {
+  document.documentElement.classList.add('js');
+  var TABS = ['overview', 'features', 'why', 'security', 'faq', 'request'];
+  var panels = {}; TABS.forEach(function (t) { panels[t] = document.querySelector('[data-panel="' + t + '"]'); });
+  // which tab holds a given anchor (e.g. #f-tasks lives in Features)
+  function tabFor(id) {
+    if (panels[id]) return id;
+    var el = id && document.getElementById(id);
+    var p = el && el.closest('.panel');
+    return p ? p.dataset.panel : 'overview';
+  }
+  // bring the request form back to a fresh state (after a sent request, or when leaving the tab)
+  function resetRequest() {
+    var f = document.getElementById('reqform'), d = document.getElementById('reqdone');
+    if (!f || !d || (f.hidden === false && d.hidden)) return;
+    f.reset(); f.hidden = false; d.hidden = true;
+    document.getElementById('reqmsg').hidden = true;
+    var b = document.getElementById('reqbtn'); b.disabled = false; b.textContent = 'Solicitar acceso';
+    if (window.turnstile) { try { turnstile.reset(); } catch (_) {} }
+    tsToken = '';
+  }
+  function show(id, scrollTo) {
+    var tab = tabFor(id);
+    if (tab !== 'request' || document.getElementById('reqdone').hidden === false) resetRequest();
+    TABS.forEach(function (t) { panels[t].classList.toggle('on', t === tab); });
+    document.querySelectorAll('.tab').forEach(function (a) {
+      if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var target = scrollTo && document.getElementById(id);
+    if (target && !panels[id]) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var id = a.getAttribute('href').slice(1);
+    if (!id) return;
+    e.preventDefault();
+    try { history.replaceState(null, '', '#' + id); } catch (_) {}
+    show(id, true);
+  });
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1), true); });
+  show(location.hash.slice(1), true);
+
+
+  // request access form -> request_access() in the database
+  var SB = 'https://ywhuaooebqklcmlmgqpl.supabase.co', KEY = 'sb_publishable_j4Kih7cgv3e_2hpSykJp6g_lraj9oHz';
+  // CAPTCHA (Cloudflare Turnstile). Leave TS_KEY empty to run without it.
+  var TS_KEY = '0x4AAAAAAFj2OhH8X2fLidVh', tsToken = '';
+  var rf = document.getElementById('reqform');
+  if (TS_KEY) {
+    var box = document.getElementById('reqcaptcha'); box.hidden = false;
+    var sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true;
+    sc.onload = function () { turnstile.render(box, { sitekey: TS_KEY, callback: function (t) { tsToken = t; }, 'expired-callback': function () { tsToken = ''; } }); };
+    document.head.appendChild(sc);
+  }
+  if (rf) rf.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('reqmsg'), btn = document.getElementById('reqbtn'), f = rf.elements;
+    function bad(t) { msg.textContent = t; msg.hidden = false; }
+    msg.hidden = true;
+    var email = f.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { bad('Escribe una dirección de correo válida.'); return; }
+    if (f.website.value) { rf.hidden = true; document.getElementById('reqdone').hidden = false; return; } // bots fill the hidden field
+    if (TS_KEY && !tsToken) { bad('Completa antes la comprobación de arriba.'); return; }
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    // With the CAPTCHA on, the request goes through the "request-access" function, which checks it first.
+    var url = SB + (TS_KEY ? '/functions/v1/request-access' : '/rest/v1/rpc/request_access');
+    var LANG = document.documentElement.lang === 'es' ? 'es' : 'en';   // the approval email is written in the page's language
+    var body = TS_KEY ? { email: email, name: f.name.value, note: f.note.value, token: tsToken, lang: LANG }
+                      : { p_email: email, p_name: f.name.value, p_note: f.note.value, p_lang: LANG };
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('bad');
+      rf.hidden = true; document.getElementById('reqdone').hidden = false;
+    }).catch(function () {
+      bad('Vaya, no se ha podido enviar. Vuelve a completar la comprobación e inténtalo de nuevo.');
+      btn.disabled = false; btn.textContent = 'Solicitar acceso';
+      if (window.turnstile) { try { turnstile.reset(); } catch (_) {} tsToken = ''; }
+    });
+  });
+
+  // screenshot switches (Tasks, Projects, Team)
+  document.querySelectorAll('.switch').forEach(function (sw) {
+    var pic = sw.closest('.feature').querySelector('picture');
+    sw.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-shot]'); if (!b) return;
+      sw.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var n = b.dataset.shot;
+      pic.querySelector('source').srcset = '../img/app/es/' + n + '-dark.webp?v=' + SHOTS_V;
+      var img = pic.querySelector('img'); img.src = '../img/app/es/' + n + '.webp?v=' + SHOTS_V; img.alt = 'Pantalla ' + b.textContent;
+    });
+  });
+
+  // click a screenshot to see it large
+  var dlg = document.getElementById('zoom'), zimg = document.getElementById('zoom-img');
+  document.querySelectorAll('[data-zoom]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var img = btn.querySelector('img');
+      zimg.src = img.currentSrc || img.src; zimg.alt = img.alt;
+      if (dlg.showModal) dlg.showModal();
+    });
+  });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target === zimg) dlg.close(); });
+})();
+</script>
+</body>
+</html>
