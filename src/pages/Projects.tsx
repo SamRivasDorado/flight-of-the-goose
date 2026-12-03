@@ -71,7 +71,7 @@ export function Projects() {
             {manager && <button className="newcard" onClick={() => setDialog({ kind: 'ongoing' })}><Icon name="plus" />New ongoing project</button>}</div>
           </>}
           {closed.length > 0 && (showDone
-            ? <><div className="sech">Completed</div><div className="wall">{closed.map(card)}</div></>
+            ? view === 'list' ? null : <><div className="sech">Completed</div><div className="wall">{closed.map(card)}</div></>
             : <p className="hint" style={{ marginTop: 18 }}>{closed.length === 1 ? '1 completed project is' : `${closed.length} completed projects are`} hidden. Tick “Show completed” to see {closed.length === 1 ? 'it' : 'them'}.</p>)}
         </>
       )}
