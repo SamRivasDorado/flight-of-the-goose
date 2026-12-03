@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSolo } from '../lib/solo';
 import { useWorkspace } from '../auth/session';
 import { listMembers, listNoteDates, listProjectsFull, listTasks, useLoad } from '../lib/data';
@@ -31,6 +31,8 @@ export function Projects() {
   const [dialog, setDialog] = useState<null | { kind?: 'fixed' | 'ongoing' }>(null);
   const manager = canManage(ws.access);
   const [showDone, setShowDone] = useLocalPref('showDoneProjects', false);
+  const [view, setView] = useLocalPref<'cards' | 'list'>('projectsView', 'cards');
+  const [hidden, setHidden] = useLocalPref<string[]>('projectsHiddenCols', []);
 
   const ps = (data?.projects ?? []).filter(p => lens.project(p, data!.tasks));
   const hp = (p: ProjectFull) => health(p, data!.tasks, data!.noteDates);
@@ -47,18 +49,27 @@ export function Projects() {
       {error && <div className="err">{error}</div>}
       {data && (
         <>
+          <div className="tabs">
+            <button className={`tab ${view === 'cards' ? 'on' : ''}`} onClick={() => setView('cards')}><Icon name="wall" />Cards</button>
+            <button className={`tab ${view === 'list' ? 'on' : ''}`} onClick={() => setView('list')}><Icon name="list" />List</button></div>
           <div className="statusbar">
             {(['on_track', 'at_risk', 'off_track', 'quiet', 'paused', 'done'] as const).map(k =>
               <span key={k} className={`tonedot tone-${STATUS[k].tone}`}><b>{tally[k]}</b> {STATUS[k].label.toLowerCase()}</span>)}
-            <label className="chk" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>
+            <span style={{ marginLeft: 'auto' }} />
+            {view === 'list' && <ColumnsPicker hidden={hidden} setHidden={setHidden} />}
+            <label className="chk"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>
           </div>
           {ps.length === 0 && !manager && <div className="empty">You are not part of any project yet.</div>}
+          {view === 'list' ? <ProjectList groups={[['Fixed term', fixed], ['Ongoing', ongoing], ...(showDone ? [['Completed', closed] as [string, ProjectFull[]]] : [])]}
+            hp={hp} tasks={data.tasks} members={data.members} noteDates={data.noteDates} hidden={hidden} />
+          : <>
           <div className="sech" style={{ marginTop: 4 }}>Fixed term <span className="muted" style={{ fontSize: 13 }}>· the bar shows tasks done, the tick shows time elapsed</span></div>
           <div className="wall">{fixed.map(card)}
             {manager && <button className="newcard" onClick={() => setDialog({ kind: 'fixed' })}><Icon name="plus" />New fixed-term project</button>}</div>
           <div className="sech">Ongoing <span className="muted" style={{ fontSize: 13 }}>· support, internal work and anything without an end date</span></div>
           <div className="wall">{ongoing.map(card)}
             {manager && <button className="newcard" onClick={() => setDialog({ kind: 'ongoing' })}><Icon name="plus" />New ongoing project</button>}</div>
+          </>}
           {closed.length > 0 && (showDone
             ? <><div className="sech">Completed</div><div className="wall">{closed.map(card)}</div></>
             : <p className="hint" style={{ marginTop: 18 }}>{closed.length === 1 ? '1 completed project is' : `${closed.length} completed projects are`} hidden. Tick “Show completed” to see {closed.length === 1 ? 'it' : 'them'}.</p>)}
@@ -142,4 +153,132 @@ export function ProjectDims({ id }: { id: string }) {
   const lens = useLens();
   const goals = goalTree(lens.goals).filter(g => g.project_ids.includes(id));
   return <>{goals.map(g => <GoalTag key={g.id} g={g} goals={lens.goals} />)}{lens.dims.map(d => <OptPill key={d.id} dim={d} option={lens.projectDefault(id, d.id)} />)}</>;
+}
+
+/* ---------- list view: every project on one line, full names, sortable columns, columns to choose ---------- */
+
+type SortKey = 'name' | 'status' | 'owner' | 'progress' | 'open' | 'overdue' | 'hours' | 'ends' | 'next' | 'last';
+const STATUS_ORDER: Record<Health['id'], number> = { off_track: 0, at_risk: 1, quiet: 2, on_track: 3, paused: 4, done: 5 };
+
+/** The columns of the Projects list a person can show or hide (the project name always shows). */
+export function projectColumns(dims: { id: string; name: string }[], solo: boolean): { id: string; label: string }[] {
+  return [
+    { id: 'status', label: 'Status' }, { id: 'goal', label: 'Goal' },
+    ...(solo ? [] : [{ id: 'owner', label: 'Owner' }, { id: 'people', label: 'People' }]),
+    { id: 'progress', label: 'Tasks done' }, { id: 'open', label: 'Open' }, { id: 'overdue', label: 'Overdue' }, { id: 'hours', label: 'Hours' },
+    { id: 'ends', label: 'Ends' }, { id: 'next', label: 'Next due' }, { id: 'last', label: 'Last activity' },
+    ...dims.map(d => ({ id: `dim:${d.id}`, label: d.name })),
+  ];
+}
+
+/** "Columns" button: tick the columns to show in the Projects list. */
+export function ColumnsPicker({ hidden, setHidden }: { hidden: string[]; setHidden: (h: string[]) => void }) {
+  const { solo } = useSolo();
+  const lens = useLens();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const cols = projectColumns(lens.dims, solo), shown = cols.filter(c => !hidden.includes(c.id)).length;
+  return (
+    <div className="colpick" ref={box}>
+      <button className={`btn sm ghost ${hidden.length ? 'on' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="eye" />Columns{hidden.length > 0 && <span className="muted"> · {shown} of {cols.length}</span>}</button>
+      {open && <div className="colmenu" role="menu">
+        <div className="colmenu-h"><span className="hint">Project name always shows</span><span className="grow" />
+          {hidden.length > 0 && <button className="linkbtn" onClick={() => setHidden([])}>Show all</button>}</div>
+        {cols.map(c => <label key={c.id} className="chk"><input type="checkbox" checked={!hidden.includes(c.id)}
+          onChange={e => setHidden(e.target.checked ? hidden.filter(x => x !== c.id) : [...hidden, c.id])} />{c.label}</label>)}
+      </div>}
+    </div>);
+}
+
+/** The Projects page as a table (same sections as the cards: Fixed term, Ongoing, Completed). Click a row to open the project. */
+function ProjectList({ groups, hp, tasks, members, noteDates, hidden }: {
+  groups: [string, ProjectFull[]][]; hp: (p: ProjectFull) => Health; tasks: Task[]; members: Member[];
+  noteDates: { project_id: string; entry_date: string }[]; hidden: string[];
+}) {
+  const { solo } = useSolo();
+  const lens = useLens();
+  const [sort, setSort] = useLocalPref<{ key: SortKey; dir: 1 | -1 }>('projectsSort', { key: 'name', dir: 1 });
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  // one row's numbers, worked out once
+  const row = (p: ProjectFull) => {
+    const ts = tasks.filter(t => t.project_id === p.id), open = ts.filter(t => t.status !== 'done');
+    const next = open.filter(t => t.due_date).sort(byDue)[0];
+    return {
+      p, h: hp(p), owner: members.find(m => m.id === p.owner_member_id), people: projectPeople(p, members),
+      pct: ts.length ? Math.round((ts.length - open.length) / ts.length * 100) : 0, total: ts.length,
+      open: open.length, overdue: open.filter(t => t.due_date && diffDays(t.due_date) < 0).length,
+      hours: ts.reduce((s, t) => s + (Number(t.hours) || 0), 0), next, last: lastActivity(p, tasks, noteDates),
+      goals: goalTree(lens.goals).filter(g => g.project_ids.includes(p.id)),
+    };
+  };
+  type Row = ReturnType<typeof row>;
+  const val = (r: Row): string | number => {
+    switch (sort.key) {
+      case 'name': return r.p.name.toLowerCase();
+      case 'status': return STATUS_ORDER[r.h.id];
+      case 'owner': return r.owner?.display_name.toLowerCase() ?? '~';
+      case 'progress': return r.pct;
+      case 'open': return r.open;
+      case 'overdue': return r.overdue;
+      case 'hours': return r.hours;
+      case 'ends': return r.p.kind === 'fixed' && r.p.end_date ? r.p.end_date : '9999';
+      case 'next': return r.next?.due_date ?? '9999';
+      case 'last': return r.last ?? '0000';
+    }
+  };
+  const cmp = (a: Row, b: Row) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : a.p.name.localeCompare(b.p.name)) * sort.dir; };
+  const none = <span className="muted">—</span>;
+  // every column: its title (sortable or not) and its cell; the chosen ones show, in this order
+  type Col = { id: string; label: string; sort?: SortKey; cls?: string; cell: (r: Row) => ReactNode };
+  const all: Col[] = [
+    { id: 'status', label: 'Status', sort: 'status', cell: r => <span className="pill" style={{ ['--c' as string]: r.h.color }} title={`${r.h.label}: ${r.h.why}`}>{r.h.label}</span> },
+    { id: 'goal', label: 'Goal', cell: r => r.goals.length ? <span className="plgoals">{r.goals.map(g => <GoalTag key={g.id} g={g} goals={lens.goals} />)}</span> : none },
+    { id: 'owner', label: 'Owner', sort: 'owner', cell: r => r.owner ? <span className="who"><Avatar m={r.owner} size="sm" /><span>{firstName(r.owner.display_name)}</span></span> : none },
+    { id: 'people', label: 'People', cell: r => r.people.length ? <AvStack list={r.people} max={4} /> : none },
+    { id: 'progress', label: 'Tasks done', sort: 'progress', cell: r =>
+      <span className="plprog" title={`${r.total - r.open} of ${plural(r.total, 'task')} done${r.p.status === 'paused' ? ' when it was paused' : ''}`}>
+        <span className={`plbar ${r.p.status === 'paused' ? 'paused' : ''}`} style={{ ['--c' as string]: r.p.color }}><i style={{ width: `${r.pct}%` }} /></span>
+        <span className="mono">{r.pct}%</span></span> },
+    { id: 'open', label: 'Open', sort: 'open', cls: 'num', cell: r => r.open },
+    { id: 'overdue', label: 'Overdue', sort: 'overdue', cls: 'num', cell: r => <span style={r.overdue ? { color: 'var(--danger)' } : undefined}>{r.overdue}</span> },
+    { id: 'hours', label: 'Hours', sort: 'hours', cls: 'num', cell: r => r.hours ? hrs(r.hours) : '–' },
+    { id: 'ends', label: 'Ends', sort: 'ends', cls: 'date', cell: r => r.p.kind === 'fixed' && r.p.end_date ? fmtDate(r.p.end_date) : none },
+    { id: 'next', label: 'Next due', sort: 'next', cls: 'date', cell: r => { const d = r.next ? dueLabel(r.next.due_date) : null; return d ? <span className={d.cls} title={r.next!.title}>{d.text}</span> : none; } },
+    { id: 'last', label: 'Last activity', sort: 'last', cls: 'date', cell: r => r.last ? dueLabel(r.last, true).text : none },
+    ...lens.dims.map(d => ({ id: `dim:${d.id}`, label: d.name, cell: (r: Row) => <OptPill dim={d} option={lens.projectDefault(r.p.id, d.id)} /> })),
+  ];
+  const shown = all.filter(c => !hidden.includes(c.id) && !(solo && (c.id === 'owner' || c.id === 'people')));
+  const head = (key: SortKey, label: string, cls = '') =>
+    <th key={key} className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button className="plsort" onClick={() => setSort(sort.key === key ? { key, dir: sort.dir === 1 ? -1 : 1 } : { key, dir: key === 'name' || key === 'owner' || key === 'ends' || key === 'next' ? 1 : -1 })}>
+        {label}{sort.key === key && <span className="plarrow">{sort.dir === 1 ? '▲' : '▼'}</span>}</button></th>;
+  const cols = 1 + shown.length;
+  const body: ReactNode[] = [];
+  for (const [label, list] of groups) {
+    if (!list.length) continue;
+    const isFolded = folded[label];
+    body.push(<tr key={`s-${label}`} className={`sec ${isFolded ? 'closed' : ''}`} onClick={() => setFolded({ ...folded, [label]: !isFolded })}>
+      <td colSpan={cols}><Icon name="down" /> {label}<span className="n mono">{list.length}</span></td></tr>);
+    if (isFolded) continue;
+    for (const r of list.map(row).sort(cmp)) {
+      body.push(
+        <tr key={r.p.id} className="trow prow" onClick={() => { location.hash = projectHref(r.p.id); }}>
+          <td className="plname"><a href={projectHref(r.p.id)} onClick={e => e.stopPropagation()}><ProjectIcon p={r.p} /><span>{r.p.name}</span></a></td>
+          {shown.map(c => <td key={c.id} className={c.cls}>{c.cell(r)}</td>)}
+        </tr>);
+    }
+  }
+  return (
+    <div className="tbl-wrap"><table className="tl2 pl3" style={{ minWidth: Math.max(560, 260 + shown.length * 95) }}>
+      <thead><tr>{head('name', 'Project', 'plname')}{shown.map(c => c.sort ? head(c.sort, c.label, c.cls) : <th key={c.id} className={c.cls}>{c.label}</th>)}</tr></thead>
+      <tbody>{body.length ? body : <tr><td colSpan={cols} className="muted" style={{ padding: 20 }}>No projects match.</td></tr>}</tbody>
+    </table></div>);
 }

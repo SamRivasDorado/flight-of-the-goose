@@ -1032,3 +1032,30 @@ button.brand:hover{background:var(--bar-hi)}
 .drillbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .drillbar>div{display:flex;flex-direction:column;gap:2px;min-width:200px}
 .drillbar .muted{font-size:12.5px}
+
+/* Projects → List (pages/Projects.tsx ProjectList) */
+.pl3 th{white-space:nowrap}
+.pl3 .plsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.pl3 .plsort:hover,.pl3 .plsort:focus-visible{color:var(--fg)}
+.pl3 .plarrow{font-size:9px}
+.pl3 .plname{position:sticky;left:0;z-index:1;background:var(--surface);min-width:240px;max-width:340px;box-shadow:1px 0 0 var(--line)}
+.pl3 th.plname{background:var(--surface-2);z-index:2}
+.pl3 tr.prow:hover td.plname{background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.pl3 td.plname a{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font-weight:500;line-height:1.3}
+.pl3 td.plname a span{white-space:normal;overflow-wrap:anywhere}
+.pl3 td.plname a:hover span{text-decoration:underline;text-underline-offset:2px}
+.pl3 .plgoals{display:flex;gap:4px;flex-wrap:wrap}
+.pl3 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl3 .date{white-space:nowrap}
+.pl3 .plprog{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pl3 .plbar{display:block;width:70px;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.pl3 .plbar i{display:block;height:100%;background:var(--c)}
+.pl3 .plbar.paused i{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,transparent) 0 4px,color-mix(in srgb,var(--c) 15%,transparent) 4px 8px)}
+/* Projects list: choose the columns */
+.colpick{position:relative}
+.colpick .btn.on{color:var(--fg)}
+.colmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:270px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.colmenu-h{display:flex;align-items:center;gap:8px;padding:2px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.colmenu .chk{padding:4px 2px;border-radius:6px}
+.colmenu .chk:hover{background:var(--surface-2)}
+.colmenu-h .hint,.colmenu-h .linkbtn{white-space:nowrap}
