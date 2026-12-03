@@ -15,6 +15,7 @@ import { Avatar, Icon } from './Logo';
 import { ProjectChip } from './ProjectChip';
 import { CommentThread, MentionArea, mentionedIds } from './Comments';
 import { TaskHelp } from './OfferHelp';
+import { t as tr } from '../lib/i18n';
 
 /** The task details panel that slides up from the bottom (as in the prototype).
     A new task is a draft until Create task is pressed; an existing one saves as you edit. */
@@ -88,7 +89,7 @@ function Sheet({ id, defaults, close, changed }: SheetProps) {
   /** New task: save everything in one go. */
   async function create() {
     if (!t) return;
-    if (!title.trim()) { setErr('Give the task a name.'); return; }
+    if (!title.trim()) { setErr(tr('Give the task a name.')); return; }
     setBusy(true);
     const ok = await run(async () => {
       const saved = await createTask(ws.workspace_id, ws.member_id, {
@@ -122,17 +123,17 @@ function Sheet({ id, defaults, close, changed }: SheetProps) {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (isNew) { if (dirtyDraft) setErr('Press Create task to save it, or Cancel to discard it.'); else close(); }
+      if (isNew) { if (dirtyDraft) setErr(tr('Press Create task to save it, or Cancel to discard it.')); else close(); }
       else void saveAndClose();
     };
     addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
   });
 
   const shell = (body: React.ReactNode) => (
-    <div className="sheet" role="dialog" aria-label="Task details"><div className="sh">{body}<span className="grow" />
-      <button className="iconbtn" onClick={close} aria-label="Close"><Icon name="x" /></button></div></div>);
-  if (missing) return shell(<span>This task no longer exists or is not visible to you.</span>);
-  if (!t || !lists) return shell(<span className="muted">Loading…</span>);
+    <div className="sheet" role="dialog" aria-label={tr('Task details')}><div className="sh">{body}<span className="grow" />
+      <button className="iconbtn" onClick={close} aria-label={tr('Close')}><Icon name="x" /></button></div></div>);
+  if (missing) return shell(<span>{tr('This task no longer exists or is not visible to you.')}</span>);
+  if (!t || !lists) return shell(<span className="muted">{tr('Loading…')}</span>);
 
   const project = lists.projects.find(p => p.id === t.project_id);
   const done = t.status === 'done';
@@ -160,97 +161,97 @@ function Sheet({ id, defaults, close, changed }: SheetProps) {
   const completed = t.completed_at ? dueLabel(t.completed_at, true).text : '';
 
   return (
-    <div className="sheet" role="dialog" aria-label={isNew ? 'New task' : 'Task details'}>
+    <div className="sheet" role="dialog" aria-label={isNew ? tr('New task') : tr('Task details')}>
       <div className="sh">
-        {isNew ? <b>New task</b> : (
+        {isNew ? <b>{tr('New task')}</b> : (
           <button className={`donebtn ${done ? 'on' : ''}`} disabled={!editable} onClick={() => patch({ status: done ? 'todo' : 'done' })}>
-            <Icon name="check" />{done ? 'Completed' : 'Mark complete'}</button>)}
+            <Icon name="check" />{done ? tr('Completed|task') : tr('Mark complete|task')}</button>)}
         {project && <ProjectChip p={project} />}
         <span className="grow" />
-        {editable && !isNew && <button className="iconbtn" onClick={() => setConfirmDel(true)} aria-label="Delete task" title="Delete task"><Icon name="trash" /></button>}
-        <button className="iconbtn" onClick={() => (isNew ? close() : void saveAndClose())} aria-label="Close"><Icon name="x" /></button>
+        {editable && !isNew && <button className="iconbtn" onClick={() => setConfirmDel(true)} aria-label={tr('Delete task')} title={tr('Delete task')}><Icon name="trash" /></button>}
+        <button className="iconbtn" onClick={() => (isNew ? close() : void saveAndClose())} aria-label={tr('Close')}><Icon name="x" /></button>
       </div>
       <div className="sbody">
         <div className="left">
           {confirmDel && (
-            <div className="confirm">Delete this task and its subtasks?<span style={{ flex: 1 }} />
-              <button className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button>
-              <button className="btn sm danger" onClick={() => run(async () => { await deleteTask(t.id); close(); })}>Delete task</button></div>)}
-          <textarea className="d-title" rows={1} placeholder="Task name" aria-label="Task name" value={title} readOnly={!editable}
+            <div className="confirm">{tr('Delete this task and its subtasks?')}<span style={{ flex: 1 }} />
+              <button className="btn sm" onClick={() => setConfirmDel(false)}>{tr('Keep')}</button>
+              <button className="btn sm danger" onClick={() => run(async () => { await deleteTask(t.id); close(); })}>{tr('Delete task')}</button></div>)}
+          <textarea className="d-title" rows={1} placeholder={tr('Task name')} aria-label={tr('Task name')} value={title} readOnly={!editable}
             autoFocus={!title} onChange={e => setTitle(e.target.value)} onBlur={() => !isNew && title !== t.title && patch({ title })}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }} />
           {!isNew && <TaskHelp key={t.id} task={t} members={lists.members} />}
           <div>
-            <div className="h3">Description</div>
-            <div style={{ marginTop: 6 }}><MentionArea className="notes" placeholder="Context, links, decisions. Type @ to mention someone." aria-label="Description" value={desc} readOnly={!editable}
+            <div className="h3">{tr('Description')}</div>
+            <div style={{ marginTop: 6 }}><MentionArea className="notes" placeholder={tr('Context, links, decisions. Type @ to mention someone.')} aria-label={tr('Description')} value={desc} readOnly={!editable}
               members={lists.members} me={ws.member_id} solo={solo}
               onChange={setDesc} onBlur={() => { if (!isNew && desc !== t.description) { notifyDesc(t.id, t.description, desc); patch({ description: desc }); } }} /></div>
           </div>
           <div>
-            <div className="h3">Subtasks {t.subtasks.length > 0 && <span className="mono">{subDone}/{t.subtasks.length}</span>}</div>
+            <div className="h3">{tr('Subtasks')} {t.subtasks.length > 0 && <span className="mono">{subDone}/{t.subtasks.length}</span>}</div>
             <div className="subs" style={{ marginTop: 6 }}>
               {t.subtasks.map(s => (
                 <div key={s.id} className={`sub ${s.done ? 'done' : ''}`}>
-                  <button className={`circ ${s.done ? 'on' : ''}`} disabled={!editable} aria-label="Toggle subtask" onClick={() => toggleSub(s)}><Icon name="check" /></button>
+                  <button className={`circ ${s.done ? 'on' : ''}`} disabled={!editable} aria-label={tr('Toggle subtask')} onClick={() => toggleSub(s)}><Icon name="check" /></button>
                   <span className="t">{s.title}</span>
-                  {editable && <button className="iconbtn" aria-label="Remove subtask" onClick={() => removeSub(s)}><Icon name="x" /></button>}
+                  {editable && <button className="iconbtn" aria-label={tr('Remove subtask')} onClick={() => removeSub(s)}><Icon name="x" /></button>}
                 </div>))}
               {editable && <div className="quick" style={{ padding: '6px 4px' }}><Icon name="plus" />
-                <input placeholder="Add a subtask and press Enter" aria-label="Add subtask" value={subDraft} onChange={e => setSubDraft(e.target.value)} onKeyDown={addSub} /></div>}
+                <input placeholder={tr('Add a subtask and press Enter')} aria-label={tr('Add subtask')} value={subDraft} onChange={e => setSubDraft(e.target.value)} onKeyDown={addSub} /></div>}
             </div>
           </div>
-          {!isNew && <div><div className="h3">Comments</div><div style={{ marginTop: 6 }}><CommentThread target={{ task_id: t.id }} /></div></div>}
+          {!isNew && <div><div className="h3">{tr('Comments')}</div><div style={{ marginTop: 6 }}><CommentThread target={{ task_id: t.id }} /></div></div>}
         </div>
         <div className="right">
           <dl className="props">
-            <dt><label htmlFor="d-proj">Project</label></dt>
+            <dt><label htmlFor="d-proj">{tr('Project')}</label></dt>
             <dd><select id="d-proj" className="field-in" disabled={!editable} value={t.project_id ?? ''} onChange={e => patch({ project_id: e.target.value || null })}>
-              <option value="">No project</option>{lists.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></dd>
-            <dt><label htmlFor="d-goal">Goal</label></dt>
+              <option value="">{tr('No project')}</option>{lists.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></dd>
+            <dt><label htmlFor="d-goal">{tr('Goal')}</label></dt>
             <dd><select id="d-goal" className="field-in" disabled={!editable} value={t.goal_id ?? ''} onChange={e => patch({ goal_id: e.target.value || null })}>
               <option value="">{(() => {
                 // like Priority or Region: a task in a project counts towards that project's goals unless it is linked to a goal of its own
                 const inh = t.project_id ? goalTree(lens.goals).filter(g => g.project_ids.includes(t.project_id!)) : [];
-                return inh.length ? `${inh.map(g => `${tagOf(g)} · ${g.title}`).join(', ')} (from project)` : lists.goals.length ? 'None' : 'No goals yet';
+                return inh.length ? `${inh.map(g => `${tagOf(g)} · ${g.title}`).join(', ')} ${tr('(from project)')}` : lists.goals.length ? tr('None|goal') : tr('No goals yet');
               })()}</option>
               {goalTree(lists.goals).map(g => <option key={g.id} value={g.id}>{goalOption(g)}</option>)}</select></dd>
-            {!solo && <><dt><label htmlFor="d-asg">Assignee</label></dt>
+            {!solo && <><dt><label htmlFor="d-asg">{tr('Assignee')}</label></dt>
             <dd><select id="d-asg" className="field-in" disabled={!editable} value={t.assignee_member_id ?? ''} onChange={e => patch({ assignee_member_id: e.target.value || null })}>
-              <option value="">Nobody yet</option>
+              <option value="">{tr('Nobody yet')}</option>
               {lists.members.filter(m => m.access !== 'guest' || m.id === t.assignee_member_id).map(m => <option key={m.id} value={m.id}>{m.display_name}</option>)}</select></dd>
-            <dt>Collaborators</dt>
+            <dt>{tr('Collaborators')}</dt>
             <dd><div className="pplpick">
               {lists.members.filter(m => m.id !== t.assignee_member_id).map(m => {
                 const on = t.collaborator_ids.includes(m.id);
                 return <button key={m.id} className={`pp ${on ? 'on' : ''}`} aria-pressed={on} disabled={!editable} onClick={() => toggleCollab(m.id, on)}>
                   <Avatar m={m} size="sm" />{firstName(m.display_name)}</button>;
               })}
-              {lists.members.length <= 1 && <span className="muted" style={{ fontSize: 13 }}>Invite people from Team to add them here.</span>}
+              {lists.members.length <= 1 && <span className="muted" style={{ fontSize: 13 }}>{tr('Invite people from Team to add them here.')}</span>}
             </div></dd></>}
-            <dt><label htmlFor="d-due">Due date</label></dt>
+            <dt><label htmlFor="d-due">{tr('Due date')}</label></dt>
             <dd><input id="d-due" className="field-in" type="date" disabled={!editable} value={t.due_date ?? ''} onChange={e => patch({ due_date: e.target.value || null })} /></dd>
-            <dt><label htmlFor="d-rep">Repeat</label></dt>
+            <dt><label htmlFor="d-rep">{tr('Repeat')}</label></dt>
             <dd><RepeatField rule={t.repeat ?? null} due={t.due_date} done={t.status === 'done'} disabled={!editable} onChange={r => patch({ repeat: r })} /></dd>
-            <dt><label htmlFor="d-st">Status</label></dt>
+            <dt><label htmlFor="d-st">{tr('Status')}</label></dt>
             <dd><select id="d-st" className="field-in" disabled={!editable} value={t.status} onChange={e => patch({ status: e.target.value as Task['status'] })}>
               {STATUSES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></dd>
-            <dt><label htmlFor="d-hrs">Time spent</label></dt>
+            <dt><label htmlFor="d-hrs">{tr('Time spent')}</label></dt>
             <dd className="hrs"><input id="d-hrs" className="field-in" type="number" min="0" step="0.25" placeholder="0" disabled={!editable} value={hours}
               onChange={e => setHours(e.target.value)}
               onBlur={() => { if (isNew) return; const h = hoursValue(); if (h !== t.hours) patch({ hours: h }); }} />
-              <span className="muted">hours</span></dd>
-            {lens.dims.length > 0 && <div className="sep">Dimensions</div>}
+              <span className="muted">{tr('hours')}</span></dd>
+            {lens.dims.length > 0 && <div className="sep">{tr('Dimensions')}</div>}
             {lens.dims.map(d => {
               const own = d.id in dimOwn ? dimOwn[d.id] : isNew ? null : lens.taskOwn(t.id, d.id);
               const inh = t.project_id ? d.options.find(o => o.id === lens.projectDefault(t.project_id!, d.id)) : undefined;
               return [<dt key={`l${d.id}`}><label htmlFor={`dm-${d.id}`}>{d.name}</label></dt>,
                 <dd key={`v${d.id}`}><select id={`dm-${d.id}`} className="field-in" disabled={!editable} value={own ?? ''}
                   onChange={e => { const v = e.target.value || null; setDimOwn({ ...dimOwn, [d.id]: v }); if (!isNew) void run(() => setTaskValue(t.id, d.id, v)); }}>
-                  <option value="">{inh ? `${inh.label} (from project)` : '—'}</option>
+                  <option value="">{inh ? `${inh.label} ${tr('(from project)')}` : '—'}</option>
                   {d.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></dd>];
             })}
           </dl>
-          {!isNew && <div className="muted" style={{ fontSize: 12 }}>Created {created}{completed && ` · completed ${completed}`}</div>}
+          {!isNew && <div className="muted" style={{ fontSize: 12 }}>{tr('Created {when}', { when: created })}{completed && ` · ${tr('completed {when}', { when: completed })}`}</div>}
         </div>
       </div>
       {editable && (
@@ -258,11 +259,11 @@ function Sheet({ id, defaults, close, changed }: SheetProps) {
           {err && <span className="err">{err}</span>}
           <span className="grow" />
           {isNew ? <>
-            <button className="btn" onClick={close}>Cancel</button>
-            <button className="btn primary" disabled={busy} onClick={() => void create()}><Icon name="plus" />{busy ? 'Creating…' : 'Create task'}</button>
+            <button className="btn" onClick={close}>{tr('Cancel')}</button>
+            <button className="btn primary" disabled={busy} onClick={() => void create()}><Icon name="plus" />{busy ? tr('Creating…') : tr('Create task')}</button>
           </> : <>
-            <span className="muted" style={{ fontSize: 12 }}>Changes save as you go</span>
-            <button className="btn primary" onClick={() => void saveAndClose()}><Icon name="check" />Save and close</button>
+            <span className="muted" style={{ fontSize: 12 }}>{tr('Changes save as you go')}</span>
+            <button className="btn primary" onClick={() => void saveAndClose()}><Icon name="check" />{tr('Save and close')}</button>
           </>}
         </div>)}
       {!editable && err && <div className="sfoot"><span className="err">{err}</span></div>}
