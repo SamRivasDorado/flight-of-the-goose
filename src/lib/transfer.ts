@@ -12,7 +12,7 @@ import { cleanTag } from './goaltag';
 import { GOAL_STATUSES, STATUSES, type Dim, type Goal, type Member, type ProjectFull, type TaskFull, type Team } from './types';
 import { PROJECT_COLORS } from '../config';
 import { PROJECT_ICONS } from '../components/Logo';
-import { t } from './i18n';
+import { lang, t, t as tr, tn } from './i18n';
 
 function check<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -40,12 +40,32 @@ export async function loadWorkspaceData(ws: string): Promise<WsData> {
 // ---------------------------------------------------------------- export
 
 export const CALC = ' (calculated)';
+const CALC_ES = ' (calculado)';
+
+/** Column titles in Spanish (the workbook is written in the chosen language; both are read back). Per sheet, since
+    Owner (goals, projects) and Assignee (tasks) are both "Responsable" in Spanish. */
+const COLS_ES: Record<'goals' | 'projects' | 'tasks', Record<string, string>> = {
+  goals: { 'Goal ID': 'ID del objetivo', Level: 'Nivel', Goal: 'Objetivo', 'Short name': 'Nombre corto', 'Parent goal': 'Objetivo padre', Owner: 'Responsable',
+    Start: 'Inicio', End: 'Fin', Status: 'Estado', 'Linked projects': 'Proyectos vinculados', 'Manual progress %': 'Progreso manual %', Notes: 'Notas', 'Progress %': 'Progreso %' },
+  projects: { 'Project ID': 'ID del proyecto', Project: 'Proyecto', Owner: 'Responsable', Members: 'Personas', 'Shared with teams': 'Compartido con equipos', Kind: 'Tipo',
+    Status: 'Estado', Start: 'Inicio', End: 'Fin', Colour: 'Color', Symbol: 'Símbolo', 'Open tasks': 'Tareas abiertas', 'Hours logged': 'Horas registradas' },
+  tasks: { 'Task ID': 'ID de la tarea', Task: 'Tarea', Project: 'Proyecto', Goal: 'Objetivo', Assignee: 'Responsable', Collaborators: 'Colaboradores', 'Due date': 'Fecha de vencimiento',
+    Status: 'Estado', 'Completed on': 'Hecha el', Hours: 'Horas', Created: 'Creada', Subtasks: 'Subtareas', Description: 'Descripción' },
+};
+/** A column title in the chosen language; calculated columns get their note. */
+const col = (sheet: keyof typeof COLS_ES, en: string, calc = false) => lang() === 'es' ? (COLS_ES[sheet][en] ?? en) + (calc ? CALC_ES : '') : en + (calc ? CALC : '');
+/** Goose's own Priority (name and options) is written in the chosen language; the rest as the workspace has them. */
+const dimName = (x: Dim) => (x.builtin ? t(x.name) : x.name);
+const optLabel = (x: Dim, label: string) => (x.builtin && label ? t(label) : label);
+const es = () => lang() === 'es';
+/** Goal status words read on import, in both languages. */
+const GOAL_WORDS: Record<string, string[]> = { on_track: ['on track', 'va bien'], at_risk: ['at risk', 'en riesgo'], off_track: ['off track', 'desviado'], quiet: ['quiet', 'en calma'], achieved: ['done', 'achieved', 'terminado', 'alcanzado'] };
 export type Cell = string | number;
 export interface Tables { goals: Cell[][]; projects: Cell[][]; tasks: Cell[][] }
 
 const TASK_STATUS_LABEL = (s: string) => (STATUSES.find(x => x.id === s) ?? STATUSES[0]).label;
 const GOAL_STATUS_LABEL = (s: string) => (GOAL_STATUSES.find(x => x.id === s) ?? GOAL_STATUSES[0]).label;
-const PROJECT_STATUS: Record<string, string> = { active: 'Active', paused: 'Paused', closed: 'Done' };
+const PROJECT_STATUS: Record<string, [string, string]> = { active: ['Active', 'Activo'], paused: ['Paused', 'En pausa'], closed: ['Done', 'Terminado'] };
 
 /** Top-level goals, each followed by its sub-goals. */
 const ordered = (goals: Goal[]) => goals.filter(g => !g.parent_id).flatMap(g => [g, ...goals.filter(k => k.parent_id === g.id)]);
@@ -55,16 +75,18 @@ export function exportTables(d: WsData): Tables {
   const names = (ids: string[]) => ids.map(name).filter(Boolean).join('; ');
   const gTitle = (id: string | null) => d.goals.find(g => g.id === id)?.title ?? '';
   const pName = (id: string | null) => d.projects.find(p => p.id === id)?.name ?? '';
-  const opt = (dim: Dim, id: string | undefined) => dim.options.find(o => o.id === id)?.label ?? '';
-  const goals: Cell[][] = [['Goal ID', 'Level', 'Goal', 'Short name', 'Parent goal', 'Owner', 'Start', 'End', 'Status', 'Linked projects', 'Manual progress %', 'Notes', 'Progress %' + CALC],
-    ...ordered(d.goals).map(g => [g.id, g.parent_id ? 'Sub-goal' : 'Goal', g.title, g.short_name || '', gTitle(g.parent_id), name(g.owner_member_id), g.start_date, g.end_date ?? '',
+  const opt = (dim: Dim, id: string | undefined) => optLabel(dim, dim.options.find(o => o.id === id)?.label ?? '');
+  const G = (en: string, calc = false) => col('goals', en, calc), Pc = (en: string, calc = false) => col('projects', en, calc), Tc = (en: string, calc = false) => col('tasks', en, calc);
+  const goals: Cell[][] = [[...['Goal ID', 'Level', 'Goal', 'Short name', 'Parent goal', 'Owner', 'Start', 'End', 'Status', 'Linked projects', 'Manual progress %', 'Notes'].map(x => G(x)), G('Progress %', true)],
+    ...ordered(d.goals).map(g => [g.id, g.parent_id ? (es() ? 'Subobjetivo' : 'Sub-goal') : (es() ? 'Objetivo' : 'Goal'), g.title, g.short_name || '', gTitle(g.parent_id), name(g.owner_member_id), g.start_date, g.end_date ?? '',
       GOAL_STATUS_LABEL(g.status), g.project_ids.map(pName).filter(Boolean).join('; '), g.manual_progress || 0, g.notes || '', goalProgress(g, d.goals, d.tasks)])];
-  const projects: Cell[][] = [['Project ID', 'Project', 'Owner', 'Members', 'Shared with teams', 'Kind', 'Status', 'Start', 'End', 'Colour', 'Symbol', ...d.dims.map(x => x.name), 'Open tasks' + CALC, 'Hours logged' + CALC],
+  const projects: Cell[][] = [[...['Project ID', 'Project', 'Owner', 'Members', 'Shared with teams', 'Kind', 'Status', 'Start', 'End', 'Colour', 'Symbol'].map(x => Pc(x)), ...d.dims.map(dimName), Pc('Open tasks', true), Pc('Hours logged', true)],
     ...d.projects.map(p => { const ts = d.tasks.filter(t => t.project_id === p.id); return [p.id, p.name, name(p.owner_member_id), names(p.member_ids),
-      p.team_ids.map(id => d.teams.find(t => t.id === id)?.name).filter(Boolean).join('; '), p.kind === 'fixed' ? 'Fixed term' : 'Ongoing', PROJECT_STATUS[p.status] ?? 'Active',
-      p.start_date ?? '', p.kind === 'fixed' ? p.end_date ?? '' : '', p.color, p.image_path ? '(own image)' : p.icon, ...d.dims.map(x => opt(x, d.projVals.get(p.id)?.get(x.id))),
+      p.team_ids.map(id => d.teams.find(t => t.id === id)?.name).filter(Boolean).join('; '), p.kind === 'fixed' ? (es() ? 'Con fecha de fin' : 'Fixed term') : (es() ? 'Continuo' : 'Ongoing'), (PROJECT_STATUS[p.status] ?? PROJECT_STATUS.active)[es() ? 1 : 0],
+      p.start_date ?? '', p.kind === 'fixed' ? p.end_date ?? '' : '', p.color, p.image_path ? (es() ? '(imagen propia)' : '(own image)') : p.icon, ...d.dims.map(x => opt(x, d.projVals.get(p.id)?.get(x.id))),
       ts.filter(t => t.status !== 'done').length, +ts.reduce((s, t) => s + (Number(t.hours) || 0), 0).toFixed(2)]; })];
-  const tasks: Cell[][] = [['Task ID', 'Task', 'Project', 'Goal', 'Assignee', 'Collaborators', 'Due date', 'Status', 'Completed on', 'Hours', 'Created' + CALC, ...d.dims.map(x => x.name), 'Subtasks', 'Description', ...d.dims.map(x => `${x.name} incl. project default${CALC}`)],
+  const tasks: Cell[][] = [[...['Task ID', 'Task', 'Project', 'Goal', 'Assignee', 'Collaborators', 'Due date', 'Status', 'Completed on', 'Hours'].map(x => Tc(x)), Tc('Created', true), ...d.dims.map(dimName),
+    Tc('Subtasks'), Tc('Description'), ...d.dims.map(x => es() ? `${dimName(x)} con el valor del proyecto${CALC_ES}` : `${x.name} incl. project default${CALC}`)],
     ...d.tasks.map(t => [t.id, t.title, pName(t.project_id), gTitle(t.goal_id), name(t.assignee_member_id), names(t.collaborator_ids), t.due_date ?? '', TASK_STATUS_LABEL(t.status),
       t.completed_at ?? '', t.hours ?? '', t.created_at.slice(0, 10), ...d.dims.map(x => opt(x, d.taskVals.get(t.id)?.get(x.id))),
       t.subtasks.map(s => `[${s.done ? 'x' : ' '}] ${s.title}`).join('\n'), t.description || '',
@@ -87,6 +109,21 @@ const README: string[] = [
   'Importing adds and updates items; it never deletes anything.',
 ];
 
+const README_ES: string[] = [
+  'Cómo usar este libro',
+  '',
+  'Cada hoja contiene un tipo de elemento: Objetivos, Proyectos y Tareas. Deja la fila de encabezados como está.',
+  'Las columnas de ID enlazan cada fila con su elemento en Goose. Déjalas como están para actualizar elementos; déjalas vacías en las filas nuevas para añadir elementos.',
+  'Las columnas cuyo encabezado termina en «(calculado)» son solo de lectura. Al importar se ignoran.',
+  'Las fechas se escriben como AAAA-MM-DD. Al importar también valen fechas día/mes/año como 23/10/2026 y las fechas propias de Excel.',
+  'Proyecto, Objetivo y Objetivo padre se buscan por nombre. Un proyecto que Goose aún no conoce se crea al importar.',
+  'Las columnas de dimensiones (Prioridad, Región…) usan los nombres de las opciones. Una opción que Goose aún no conoce se añade como opción nueva.',
+  'Subtareas: una por línea dentro de la celda, escrita como «[x] subtarea hecha» o «[ ] subtarea abierta». Proyectos vinculados: nombres separados por punto y coma.',
+  'Las personas (Responsable, Personas, Colaboradores) se buscan por su nombre tal como aparece en la página Equipo, o por su correo. Si hay varias, se separan con punto y coma.',
+  'Un Fin vacío en un objetivo significa que no tiene fecha de fin. Valores de Estado: Por hacer, En curso, Hecha para las tareas; Activo, En pausa, Terminado para los proyectos; Va bien, En riesgo, Desviado, En calma, Terminado para los objetivos. También se entienden en inglés.',
+  'Importar añade y actualiza elementos; nunca borra nada.',
+];
+
 /** Saves a file through the browser's normal download. */
 export function download(filename: string, data: Blob | string, type = 'text/plain') {
   const blob = typeof data === 'string' ? new Blob([data], { type }) : data;
@@ -103,8 +140,9 @@ export async function exportXlsx(d: WsData, wsName: string) {
   const head = (rows: Cell[][]) => rows.map((r, i) => i === 0 ? r.map(v => ({ value: String(v), fontWeight: 'bold' as const })) : r.map(v => v === '' ? null : v));
   const widths = (rows: Cell[][]) => rows[0].map((h, i) => ({ width: Math.min(60, Math.max(10, String(h).length + 2, ...rows.slice(1, 200).map(r => String(r[i] ?? '').split('\n')[0].length + 2))) }));
   const sheet = (name: string, rows: Cell[][]) => ({ sheet: name, data: head(rows), columns: widths(rows), stickyRowsCount: 1 });
-  const blob = await writeXlsxFile([sheet('Goals', T.goals), sheet('Projects', T.projects), sheet('Tasks', T.tasks),
-    { sheet: 'Read me', data: README.map((l, i) => [i === 0 ? { value: l, fontWeight: 'bold' as const } : l]), columns: [{ width: 120 }] }]).toBlob();
+  const E = es(), readme = E ? README_ES : README;
+  const blob = await writeXlsxFile([sheet(E ? 'Objetivos' : 'Goals', T.goals), sheet(E ? 'Proyectos' : 'Projects', T.projects), sheet(E ? 'Tareas' : 'Tasks', T.tasks),
+    { sheet: E ? 'Léeme' : 'Read me', data: readme.map((l, i) => [i === 0 ? { value: l, fontWeight: 'bold' as const } : l]), columns: [{ width: 120 }] }]).toBlob();
   download(`${slug(wsName)}-${todayISO()}.xlsx`, blob);
 }
 
@@ -113,7 +151,7 @@ export function toCSV(rows: Cell[][], sep: string) {
   return '﻿' + rows.map(r => r.map(cell).join(sep)).join('\r\n') + '\r\n';
 }
 export function exportCsv(d: WsData, wsName: string, k: keyof Tables, sep: string) {
-  download(`${slug(wsName)}-${k}-${todayISO()}.csv`, toCSV(exportTables(d)[k], sep), 'text/csv;charset=utf-8');
+  download(`${slug(wsName)}-${es() ? { goals: 'objetivos', projects: 'proyectos', tasks: 'tareas' }[k] : k}-${todayISO()}.csv`, toCSV(exportTables(d)[k], sep), 'text/csv;charset=utf-8');
 }
 
 // ---------------------------------------------------------------- reading files
@@ -151,11 +189,19 @@ function rowsToObjects(rows: unknown[][]) {
 }
 function detectType(name: string, headers: string[]): keyof ImportTables | 'skip' | null {
   const n = (name || '').toLowerCase(), hs = headers.map(h => h.toLowerCase());
-  if (/read ?me/.test(n)) return 'skip';
-  if (/task/.test(n) || hs.includes('task id') || hs.includes('task')) return 'tasks';
-  if (/goal|strateg/.test(n) || hs.includes('goal id') || hs.includes('parent goal')) return 'goals';
-  if (/project/.test(n) || hs.includes('project id') || hs.includes('kind')) return 'projects';
+  if (/read ?me|l[eé]eme/.test(n)) return 'skip';
+  if (/task|tarea/.test(n) || hs.includes('task id') || hs.includes('task') || hs.includes('id de la tarea') || hs.includes('tarea')) return 'tasks';
+  if (/goal|strateg|objetivo|estrateg/.test(n) || hs.includes('goal id') || hs.includes('parent goal') || hs.includes('id del objetivo') || hs.includes('objetivo padre')) return 'goals';
+  if (/project|proyecto/.test(n) || hs.includes('project id') || hs.includes('kind') || hs.includes('id del proyecto') || hs.includes('tipo')) return 'projects';
   return null;
+}
+/** Spanish column titles back to the English ones the import reads (Goose's own Priority too). */
+function toEnglishColumns(type: keyof ImportTables, objs: Obj[], headers: string[], dims: Dim[]) {
+  const back = new Map<string, string>();
+  for (const [en, es] of Object.entries(COLS_ES[type])) back.set(es.toLowerCase(), en);
+  for (const x of dims) if (x.builtin) back.set(t(x.name).toLowerCase(), x.name);
+  const rename = (h: string) => back.get(h.trim().toLowerCase()) ?? h;
+  return { headers: headers.map(rename), objs: objs.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [rename(k), v]))) };
 }
 const KNOWN: Record<keyof ImportTables, string[]> = {
   goals: ['Goal ID', 'Level', 'Goal', 'Short name', 'Parent goal', 'Owner', 'Start', 'End', 'Status', 'Linked projects', 'Manual progress %', 'Notes'],
@@ -170,22 +216,25 @@ export async function readImportFiles(files: File[], dims: Dim[]): Promise<ReadR
     names.push(f.name);
     try {
       const isX = /\.xlsx$/i.test(f.name);
-      if (/\.xls$/i.test(f.name)) { warn.push(`“${f.name}” is an old Excel file (.xls). Save it as .xlsx or CSV in Excel, then choose it again.`); continue; }
+      if (/\.xls$/i.test(f.name)) { warn.push(t('“{name}” is an old Excel file (.xls). Save it as .xlsx or CSV in Excel, then choose it again.', { name: f.name })); continue; }
       let sheets: { name: string; rows: unknown[][] }[];
       if (isX) {
         const { default: readXlsxFile } = await import('read-excel-file/browser');
         sheets = (await readXlsxFile(f)).map(s => ({ name: s.sheet, rows: s.data as unknown[][] }));
       } else sheets = [{ name: f.name.replace(/\.[^.]+$/, ''), rows: parseCSV(decodeText(await f.arrayBuffer())) }];
       for (const sh of sheets) {
-        const { headers, objs } = rowsToObjects(sh.rows), type = detectType(sh.name, headers);
+        const raw = rowsToObjects(sh.rows), type = detectType(sh.name, raw.headers);
         if (type === 'skip') continue;
-        if (!type) { if (objs.length) warn.push(`${isX ? `Sheet “${sh.name}”` : `File “${f.name}”`} was skipped: it does not look like goals, projects or tasks.`); continue; }
+        if (!type) { if (raw.objs.length) warn.push(isX ? t('Sheet “{name}” was skipped: it does not look like goals, projects or tasks.', { name: sh.name }) : t('File “{name}” was skipped: it does not look like goals, projects or tasks.', { name: f.name })); continue; }
+        const { headers, objs } = toEnglishColumns(type, raw.objs, raw.headers, dims);
         const known = [...KNOWN[type], ...dims.map(x => x.name)].map(h => h.toLowerCase());
-        const unknown = headers.filter(h => h && !h.toLowerCase().endsWith(CALC.trim().toLowerCase()) && !known.includes(h.toLowerCase()) && h.toLowerCase() !== 'created');
-        if (unknown.length) warn.push(`${type[0].toUpperCase() + type.slice(1)}: ignored column${unknown.length > 1 ? 's' : ''} ${unknown.map(u => `“${u}”`).join(', ')}. Add a dimension with that name first if you want to import it.`);
+        const calc = (h: string) => h.toLowerCase().endsWith(CALC.trim().toLowerCase()) || h.toLowerCase().endsWith(CALC_ES.trim().toLowerCase());
+        const unknown = headers.filter(h => h && !calc(h) && !known.includes(h.toLowerCase()) && h.toLowerCase() !== 'created');
+        if (unknown.length) warn.push(tn(unknown.length, '{sheet}: ignored column {cols}. Add a dimension with that name first if you want to import it.', '{sheet}: ignored columns {cols}. Add a dimension with that name first if you want to import it.',
+          { sheet: t({ goals: 'Goals', projects: 'Projects', tasks: 'Tasks' }[type]), cols: unknown.map(u => `“${u}”`).join(', ') }));
         tables[type].push(...objs);
       }
-    } catch { warn.push(`“${f.name}” could not be read.`); }
+    } catch { warn.push(t('“{name}” could not be read.', { name: f.name })); }
   }
   return { tables, warn, files: names };
 }
@@ -231,10 +280,10 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
   const str = (v: unknown) => v == null ? '' : v instanceof Date ? (normDate(v) || '') : String(v).trim();
   const date = (r: Obj, name: string, who: string) => {
     const v = val(r, name); if (v === undefined) return undefined;
-    const x = normDate(v); if (x === null) { W.push(`${who}: “${str(v)}” in ${name} is not a date, so it was left empty.`); return ''; }
+    const x = normDate(v); if (x === null) { W.push(tr('{who}: “{value}” in {column} is not a date, so it was left empty.', { who, value: str(v), column: name })); return ''; }
     return x;
   };
-  const fail = (what: string, e: unknown) => { failed++; W.push(`${what} could not be saved: ${e instanceof Error ? e.message : String(e)}`); };
+  const fail = (what: string, e: unknown) => { failed++; W.push(tr('{what} could not be saved: {reason}', { what, reason: e instanceof Error ? e.message : String(e) })); };
 
   // working copies, so later rows see the projects and goals that earlier rows created
   const P = d.projects.map(p => ({ ...p, member_ids: [...p.member_ids], team_ids: [...p.team_ids] }));
@@ -246,19 +295,19 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
   const person = (n: string, who: string) => {
     if (!n) return null;
     const x = d.members.find(m => lc(m.display_name) === lc(n) || lc(m.email) === lc(n));
-    if (!x) W.push(`${who}: nobody called “${n}” in this workspace, so it was left empty.`);
+    if (!x) W.push(tr('{who}: nobody called “{name}” in this workspace, so it was left empty.', { who, name: n }));
     return x?.id ?? null;
   };
   const people = (v: unknown, who: string) => str(v).split(';').map(x => x.trim()).filter(Boolean).map(n => person(n, who)).filter((x): x is string => !!x);
   const optFor = async (dim: Dim, label: string) => {
     label = str(label); if (!label) return null;
-    let o = dim.options.find(x => lc(x.label) === lc(label));
+    let o = dim.options.find(x => lc(x.label) === lc(label) || (dim.builtin && lc(tr(x.label)) === lc(label)));
     if (!o) {
       const color = PROJECT_COLORS[(dim.options.length * 5 + 1) % PROJECT_COLORS.length];
       const id = newId();
       if (apply) check(await db().from('field_options').insert({ id, field_id: dim.id, workspace_id: ctx.ws, label, color, position: dim.options.length }));
       o = { id, field_id: dim.id, label, color, position: dim.options.length }; dim.options.push(o);
-      W.push(`Added “${label}” as a new ${dim.name} option.`);
+      W.push(tr('Added “{label}” as a new {dimension} option.', { label, dimension: dimName(dim) }));
     }
     return o.id;
   };
@@ -288,17 +337,17 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
       const psig = (x: ProjectFull) => JSON.stringify([x.name, x.kind, x.status, x.start_date, x.end_date, x.color, x.icon, x.image_path, x.owner_member_id, sorted(x.member_ids), sorted(x.team_ids)]);
       const was = psig(p);
       p.name = name;
-      const kind = lc(val(r, 'Kind')); if (kind) p.kind = /fix/.test(kind) ? 'fixed' : 'ongoing';
-      const st = lc(val(r, 'Status')); if (st) p.status = /paus/.test(st) ? 'paused' : /clos|done|complet/.test(st) ? 'closed' : 'active';
+      const kind = lc(val(r, 'Kind')); if (kind) p.kind = /fix|fecha de fin|plazo/.test(kind) ? 'fixed' : 'ongoing';
+      const st = lc(val(r, 'Status')); if (st) p.status = /paus/.test(st) ? 'paused' : /clos|done|complet|termin|cerrad/.test(st) ? 'closed' : 'active';
       const sd = date(r, 'Start', name); if (sd !== undefined) p.start_date = sd || null;
       const ed = date(r, 'End', name); if (ed !== undefined) p.end_date = ed || null;
-      if (p.kind !== 'fixed') p.end_date = null; else if (!p.end_date) W.push(`Project “${name}” is fixed term but has no end date.`);
+      if (p.kind !== 'fixed') p.end_date = null; else if (!p.end_date) W.push(tr('Project “{name}” is fixed term but has no end date.', { name }));
       const col = str(val(r, 'Colour')); if (/^#[0-9a-f]{6}$/i.test(col)) p.color = col;
       const sym = str(val(r, 'Symbol')); if ((PROJECT_ICONS as string[]).includes(sym)) { p.icon = sym; p.image_path = null; }
-      if (has(r, 'Owner')) { const o = person(str(val(r, 'Owner')), `Project “${name}”`); if (o) p.owner_member_id = o; }
-      if (has(r, 'Members')) p.member_ids = people(val(r, 'Members'), `Project “${name}”`).filter(x => x !== p!.owner_member_id);
+      if (has(r, 'Owner')) { const o = person(str(val(r, 'Owner')), tr('Project “{name}”', { name })); if (o) p.owner_member_id = o; }
+      if (has(r, 'Members')) p.member_ids = people(val(r, 'Members'), tr('Project “{name}”', { name })).filter(x => x !== p!.owner_member_id);
       if (has(r, 'Shared with teams')) p.team_ids = str(val(r, 'Shared with teams')).split(';').map(x => x.trim()).filter(Boolean)
-        .map(n => { const t = d.teams.find(q => lc(q.name) === lc(n)); if (!t) W.push(`Project “${name}”: no team called “${n}”.`); return t?.id; }).filter((x): x is string => !!x);
+        .map(n => { const t = d.teams.find(q => lc(q.name) === lc(n)); if (!t) W.push(tr('Project “{name}”: no team called “{team}”.', { name, team: n })); return t?.id; }).filter((x): x is string => !!x);
       const defaults: [string, string | null][] = [];
       for (const dim of dims) if (has(r, dim.name)) defaults.push([dim.id, await optFor(dim, str(val(r, dim.name)))]);
       const changedDefaults = defaults.filter(([fid, oid]) => (d.projVals.get(p!.id)?.get(fid) ?? null) !== oid);
@@ -314,7 +363,7 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
           else check(await db().from('project_defaults').delete().eq('project_id', p.id).eq('field_id', fid));
         }
       }
-    } catch (e) { fail(`Project “${name}”`, e); }
+    } catch (e) { fail(tr('Project “{name}”', { name }), e); }
     tick();
   }
 
@@ -338,15 +387,15 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
       g.title = title;
       const sd = date(r, 'Start', title); if (sd) g.start_date = sd;
       const ed = date(r, 'End', title); if (ed !== undefined) g.end_date = ed || null;
-      if (g.end_date && g.end_date < g.start_date) { W.push(`Goal “${title}” ends before it starts, so its end date was cleared.`); g.end_date = null; }
+      if (g.end_date && g.end_date < g.start_date) { W.push(tr('Goal “{name}” ends before it starts, so its end date was cleared.', { name: title })); g.end_date = null; }
       const st = lc(val(r, 'Status'));
-      if (st) { const m = GOAL_STATUSES.find(x => lc(x.label) === st || x.id === st); if (m) g.status = m.id; else if (st === 'achieved') g.status = 'achieved'; else W.push(`Goal “${title}”: unknown status “${st}”.`); }
+      if (st) { const m = GOAL_STATUSES.find(x => lc(x.label) === st || x.id === st || GOAL_WORDS[x.id]?.includes(st)); if (m) g.status = m.id; else if (st === 'achieved') g.status = 'achieved'; else W.push(tr('Goal “{name}”: unknown status “{status}”.', { name: title, status: st })); }
       if (has(r, 'Linked projects')) g.project_ids = str(val(r, 'Linked projects')).split(';').map(x => x.trim()).filter(Boolean)
-        .map(n => { const p = projByName(n); if (!p) W.push(`Goal “${title}”: no project called “${n}”.`); return p?.id; }).filter((x): x is string => !!x);
+        .map(n => { const p = projByName(n); if (!p) W.push(tr('Goal “{name}”: no project called “{project}”.', { name: title, project: n })); return p?.id; }).filter((x): x is string => !!x);
       if (has(r, 'Manual progress %')) { const v = parseFloat(str(val(r, 'Manual progress %')).replace(',', '.')); if (isFinite(v)) g.manual_progress = Math.round(Math.max(0, Math.min(100, v))); }
       if (has(r, 'Notes')) g.notes = str(val(r, 'Notes'));
-      if (has(r, 'Short name')) { const raw = str(val(r, 'Short name')), tg = cleanTag(raw); if (raw.trim() && tg !== raw.trim().toUpperCase()) W.push(`Goal “${title}”: short name shortened to “${tg}” (up to 8 characters).`); g.short_name = tg; }
-      if (has(r, 'Owner')) { const o = person(str(val(r, 'Owner')), `Goal “${title}”`); if (o) g.owner_member_id = o; }
+      if (has(r, 'Short name')) { const raw = str(val(r, 'Short name')), tg = cleanTag(raw); if (raw.trim() && tg !== raw.trim().toUpperCase()) W.push(tr('Goal “{name}”: short name shortened to “{tag}” (up to 8 characters).', { name: title, tag: tg })); g.short_name = tg; }
+      if (has(r, 'Owner')) { const o = person(str(val(r, 'Owner')), tr('Goal “{name}”', { name: title })); if (o) g.owner_member_id = o; }
       if (has(r, 'Parent goal')) parents.push([g, str(val(r, 'Parent goal'))]);
       const changed = isNew || gsig(g) !== was;
       if (!isNew) { if (changed) C.goals.upd++; else { C.goals.same++; unchangedGoals.add(g.id); } }
@@ -356,7 +405,7 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
         else check(await db().from('goals').update(row).eq('id', g.id).select('id').single());
         await syncLinks('goal_projects', 'goal_id', g.id, 'project_id', before, g.project_ids);
       }
-    } catch (e) { fail(`Goal “${title}”`, e); }
+    } catch (e) { fail(tr('Goal “{name}”', { name: title }), e); }
     tick();
   }
   for (const [g, pt] of parents) {
@@ -364,15 +413,15 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
     if (!pt) want = null;
     else {
       const par = G.find(x => x.id === pt) ?? goalByTitle(pt);
-      if (!par || par.id === g.id) { W.push(`Goal “${g.title}”: no parent goal called “${pt}”, so it stays top-level.`); want = null; }
-      else if (par.parent_id) { W.push(`Goal “${g.title}”: “${pt}” is itself a sub-goal; sub-goals can only sit under a top-level goal.`); continue; }
-      else if (G.some(k => k.parent_id === g.id)) { W.push(`Goal “${g.title}” has sub-goals of its own, so it cannot become a sub-goal.`); continue; }
+      if (!par || par.id === g.id) { W.push(tr('Goal “{name}”: no parent goal called “{parent}”, so it stays top-level.', { name: g.title, parent: pt })); want = null; }
+      else if (par.parent_id) { W.push(tr('Goal “{name}”: “{parent}” is itself a sub-goal; sub-goals can only sit under a top-level goal.', { name: g.title, parent: pt })); continue; }
+      else if (G.some(k => k.parent_id === g.id)) { W.push(tr('Goal “{name}” has sub-goals of its own, so it cannot become a sub-goal.', { name: g.title })); continue; }
       else want = par.id;
     }
     if (want === g.parent_id) continue;
     g.parent_id = want;
     if (unchangedGoals.delete(g.id)) { C.goals.same--; C.goals.upd++; }
-    if (apply) try { check(await db().from('goals').update({ parent_id: want }).eq('id', g.id).select('id').single()); } catch (e) { fail(`Goal “${g.title}”`, e); }
+    if (apply) try { check(await db().from('goals').update({ parent_id: want }).eq('id', g.id).select('id').single()); } catch (e) { fail(tr('Goal “{name}”', { name: g.title }), e); }
   }
 
   // ---- tasks
@@ -390,18 +439,18 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
       if (has(r, 'Project')) {
         const pn = str(val(r, 'Project'));
         if (!pn) t.project_id = null;
-        else { let p = projByName(pn); if (!p) { p = await newProject(pn); W.push(`Created project “${pn}” (used by task “${title}”).`); } if (t.project_id !== p.id) t.source_note_id = null; t.project_id = p.id; }
+        else { let p = projByName(pn); if (!p) { p = await newProject(pn); W.push(tr('Created project “{project}” (used by task “{task}”).', { project: pn, task: title })); } if (t.project_id !== p.id) t.source_note_id = null; t.project_id = p.id; }
       }
-      if (has(r, 'Goal')) { const gt = str(val(r, 'Goal')); if (!gt) t.goal_id = null; else { const g = goalByTitle(gt) ?? G.find(x => x.id === gt); if (g) t.goal_id = g.id; else W.push(`Task “${title}”: no goal called “${gt}”, so it was not linked.`); } }
-      if (has(r, 'Assignee')) t.assignee_member_id = person(str(val(r, 'Assignee')), `Task “${title}”`);
-      const collabs = has(r, 'Collaborators') ? people(val(r, 'Collaborators'), `Task “${title}”`).filter(x => x !== t.assignee_member_id) : null;
+      if (has(r, 'Goal')) { const gt = str(val(r, 'Goal')); if (!gt) t.goal_id = null; else { const g = goalByTitle(gt) ?? G.find(x => x.id === gt); if (g) t.goal_id = g.id; else W.push(tr('Task “{name}”: no goal called “{goal}”, so it was not linked.', { name: title, goal: gt })); } }
+      if (has(r, 'Assignee')) t.assignee_member_id = person(str(val(r, 'Assignee')), tr('Task “{name}”', { name: title }));
+      const collabs = has(r, 'Collaborators') ? people(val(r, 'Collaborators'), tr('Task “{name}”', { name: title })).filter(x => x !== t.assignee_member_id) : null;
       const due = date(r, 'Due date', title); if (due !== undefined) t.due_date = due || null;
       const st = lc(val(r, 'Status'));
-      if (st) { const m = STATUSES.find(x => lc(x.label) === st || x.id === st) ?? (/done|complet|hecho/.test(st) ? STATUSES[2] : /progress|doing|curso/.test(st) ? STATUSES[1] : STATUSES[0]); t.status = m.id; }
+      if (st) { const m = STATUSES.find(x => lc(x.label) === st || x.id === st) ?? (/done|complet|hech/.test(st) ? STATUSES[2] : /progress|doing|curso/.test(st) ? STATUSES[1] : STATUSES[0]); t.status = m.id; }
       const ca = date(r, 'Completed on', title); if (ca !== undefined) t.completed_at = ca || null;
       if (t.status === 'done' && !t.completed_at) t.completed_at = t.due_date && t.due_date <= todayISO() ? t.due_date : todayISO();
       if (t.status !== 'done') t.completed_at = null;
-      if (has(r, 'Hours')) { const h = str(val(r, 'Hours')).replace(',', '.'); if (h === '') t.hours = null; else if (isFinite(+h) && +h >= 0) t.hours = +h; else W.push(`Task “${title}”: hours “${h}” is not a number.`); }
+      if (has(r, 'Hours')) { const h = str(val(r, 'Hours')).replace(',', '.'); if (h === '') t.hours = null; else if (isFinite(+h) && +h >= 0) t.hours = +h; else W.push(tr('Task “{name}”: hours “{hours}” is not a number.', { name: title, hours: h })); }
       if (has(r, 'Description')) t.description = str(val(r, 'Description'));
       const values: [string, string | null][] = [];
       for (const dim of dims) if (has(r, dim.name)) values.push([dim.id, await optFor(dim, str(val(r, dim.name)))]);
@@ -426,7 +475,7 @@ export async function runImport(tables: ImportTables, d: WsData, ctx: { ws: stri
           if (subs.length) check(await db().from('subtasks').insert(subs.map((x, i) => ({ task_id: tid, title: x.title, done: x.done, position: i }))));
         }
       }
-    } catch (e) { fail(`Task “${title}”`, e); }
+    } catch (e) { fail(tr('Task “{name}”', { name: title }), e); }
     tick();
   }
   return { C, W, failed };
@@ -488,7 +537,7 @@ export function readBackup(text: string): { backup: Backup; summary: BackupSumma
  */
 export async function restoreBackup(b: Backup, name: string, me_: { uid: string; email: string }, progress?: (step: string) => void): Promise<{ wsId: string; notAdded: string[] }> {
   const rows = (t: string) => ((b[t] as Row[] | undefined) ?? []);
-  progress?.('Creating the workspace');
+  progress?.(tr('Creating the workspace'));
   const { data: wsId, error } = await db().rpc('create_workspace', { p_name: name });
   if (error) throw new Error(/function .*create_workspace/i.test(error.message) ? 'New workspaces need a one-time database update first.' : error.message);
   const ws = wsId as string;
@@ -510,7 +559,7 @@ export async function restoreBackup(b: Backup, name: string, me_: { uid: string;
   const person = (old: unknown) => map(old);
 
   // dimensions: the new workspace already has Priority; match by name, then options by label
-  progress?.('Dimensions');
+  progress?.(tr('Dimensions'));
   const have = check(await db().from('fields').select('id, name').eq('workspace_id', ws)) as { id: string; name: string }[];
   const haveOpts = check(await db().from('field_options').select('id, field_id, label').eq('workspace_id', ws)) as { id: string; field_id: string; label: string }[];
   const newFields: Row[] = [], newOpts: Row[] = [];
@@ -528,7 +577,7 @@ export async function restoreBackup(b: Backup, name: string, me_: { uid: string;
   }
   await insert('field_options', newOpts);
 
-  progress?.('Teams and projects');
+  progress?.(tr('Teams and projects'));
   await insert('teams', rows('teams').map(t => ({ id: fresh(t.id), workspace_id: ws, name: t.name, color: t.color, image_path: t.image_path ?? null, lead_member_id: person(t.lead_member_id) })));
   await insert('team_members', rows('team_members').filter(x => map(x.team_id) && person(x.member_id)).map(x => ({ team_id: map(x.team_id), member_id: person(x.member_id) })));
   await insert('projects', rows('projects').map(p => ({ id: fresh(p.id), workspace_id: ws, name: p.name, color: p.color, icon: p.icon, image_path: p.image_path ?? null, image_fit: p.image_fit ?? 'fit',
@@ -538,7 +587,7 @@ export async function restoreBackup(b: Backup, name: string, me_: { uid: string;
   await insert('project_defaults', rows('project_defaults').filter(x => map(x.project_id) && map(x.field_id) && map(x.option_id)).map(x => ({ project_id: map(x.project_id), field_id: map(x.field_id), option_id: map(x.option_id) })));
   await insert('project_fields', rows('project_fields').filter(x => map(x.project_id) && map(x.field_id)).map(x => ({ project_id: map(x.project_id), field_id: map(x.field_id) })));
 
-  progress?.('Goals');
+  progress?.(tr('Goals'));
   const goals = rows('goals');
   const goalRow = (g: Row) => ({ id: fresh(g.id), workspace_id: ws, title: g.title, start_date: g.start_date, end_date: g.end_date, status: g.status, manual_progress: g.manual_progress,
     notes: g.notes ?? '', owner_member_id: person(g.owner_member_id) ?? me, created_at: g.created_at,
@@ -547,11 +596,11 @@ export async function restoreBackup(b: Backup, name: string, me_: { uid: string;
   await insert('goals', goals.filter(g => g.parent_id && map(g.parent_id)).map(g => ({ ...goalRow(g), parent_id: map(g.parent_id) })));
   await insert('goal_projects', rows('goal_projects').filter(x => map(x.goal_id) && map(x.project_id)).map(x => ({ goal_id: map(x.goal_id), project_id: map(x.project_id) })));
 
-  progress?.('Notebooks');
+  progress?.(tr('Notebooks'));
   await insert('notes', rows('notes').filter(n => map(n.project_id)).map(n => ({ id: fresh(n.id), workspace_id: ws, project_id: map(n.project_id), entry_date: n.entry_date, kind: n.kind, body: n.body,
     created_by_member: me, created_at: n.created_at })));
 
-  progress?.('Tasks');
+  progress?.(tr('Tasks'));
   await insert('tasks', rows('tasks').map(t => ({ id: fresh(t.id), workspace_id: ws, project_id: map(t.project_id), goal_id: map(t.goal_id), title: t.title, description: t.description ?? '',
     due_date: t.due_date, status: t.status, completed_at: t.completed_at, hours: t.hours, assignee_member_id: person(t.assignee_member_id), created_by_member: me,
     source_note_id: map(t.source_note_id), source_line: t.source_line ?? null, created_at: t.created_at,
@@ -565,7 +614,7 @@ export async function restoreBackup(b: Backup, name: string, me_: { uid: string;
     const cs = rows('comments').filter(c => (c.task_id && map(c.task_id)) || (c.note_id && map(c.note_id))).map(c => ({
       workspace_id: ws, task_id: map(c.task_id), note_id: map(c.note_id), author_member_id: me, created_at: c.created_at, edited_at: c.edited_at ?? null,
       mentions: ((c.mentions as string[] | undefined) ?? []).map(person).filter(Boolean),
-      body: person(c.author_member_id) === me ? c.body : `${names.get(String(c.author_member_id)) ?? 'Someone'} wrote: ${c.body}` }));
+      body: person(c.author_member_id) === me ? c.body : tr('{name} wrote: {text}', { name: names.get(String(c.author_member_id)) ?? tr('Someone'), text: String(c.body) }) }));
     try { await insert('comments', cs); } catch { /* comments need their database update; the rest is restored */ }
   }
   await insert('task_values', rows('task_values').filter(x => map(x.task_id) && map(x.field_id) && (x.option_id == null || map(x.option_id)))

@@ -1,4 +1,4 @@
-import { db } from './supabase';
+import { db, isDemo } from './supabase';
 import { lang, setLang, type Lang } from './i18n';
 
 /**
@@ -15,6 +15,7 @@ export async function chooseLang(l: Lang) {
 
 /** After sign-in: take the person's saved language; if none is saved yet, save the one in use. */
 export async function syncLang(uid: string) {
+  if (isDemo) return;   // the prototype keeps the language in this browser only
   try {
     const { data, error } = await db().from('profiles').select('language').eq('id', uid).maybeSingle();
     if (error) return;   // no language column yet

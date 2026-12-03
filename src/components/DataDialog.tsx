@@ -71,7 +71,7 @@ export function DataDialog({ onClose }: { onClose: () => void }) {
     const name = rest.name.trim();
     if (!name) { setErr(tr('Give the new workspace a name.')); return; }
     await run(tr('Restoring…'), async () => {
-      const { wsId, notAdded } = await restoreBackup(rest.backup, name, { uid: session!.user.id, email: session?.user.email ?? '' }, step => setBusy(`Restoring… ${step}`));
+      const { wsId, notAdded } = await restoreBackup(rest.backup, name, { uid: session!.user.id, email: session?.user.email ?? '' }, step => setBusy(`${tr('Restoring…')} ${step}`));
       await reloadWorkspaces();
       ui.openTask(null); switchWorkspace(wsId); location.hash = '#/timeline';
       onClose();

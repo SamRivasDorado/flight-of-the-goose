@@ -90,6 +90,9 @@ export function setLang(l: Lang) {
   listeners.forEach(f => f(l));
 }
 
+/** Runs fn whenever the language changes (the prototype reloads its sample data in the new language). */
+export function onLangChange(fn: (l: Lang) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
+
 /** Redraws everything under it when the language changes. */
 export function LangRoot({ children }: { children: ReactNode }) {
   const [l, setL] = useState(current);

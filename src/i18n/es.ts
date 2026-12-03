@@ -12,6 +12,7 @@ import { ES_TASKS } from './es-tasks';
 import { ES_TEAM } from './es-team';
 import { ES_REVIEW } from './es-review';
 import { ES_MISC } from './es-misc';
+import { ES_HOLIDAYS } from './es-holidays';
 
 export const ES: Record<string, string> = {
   ...ES_STRATEGY,
@@ -20,6 +21,7 @@ export const ES: Record<string, string> = {
   ...ES_TEAM,
   ...ES_REVIEW,
   ...ES_MISC,
+  ...ES_HOLIDAYS,
   // ---------- top bar and app shell
   Timeline: 'Cronograma', Strategy: 'Estrategia', Projects: 'Proyectos', Tasks: 'Tareas', Team: 'Equipo', Review: 'Revisión', Insights: 'Análisis',
   Help: 'Ayuda', 'Sign out': 'Salir', 'Search tasks': 'Buscar tareas', 'Search tasks|placeholder': 'Buscar', 'New task': 'Nueva tarea',
