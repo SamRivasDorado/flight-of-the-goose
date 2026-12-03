@@ -75,10 +75,11 @@ export function EmailSetting({ onError }: { onError: (e: string | null) => void 
     </div>);
 }
 
-const SAMPLE: EmailItem[] = [
-  { kind: 'mention', actor: 'A colleague', title: 'Draft the client report', project: 'Client study', excerpt: '@you could you check the figures before Friday?' },
-  { kind: 'assigned', actor: 'A colleague', title: 'Update the project plan', project: 'Client study' },
-  { kind: 'due', title: 'Send the invoice', project: 'Admin' },
+/** Made-up items for the example, in the chosen language. */
+const sample = (): EmailItem[] => [
+  { kind: 'mention', actor: t('A colleague'), title: t('Draft the client report'), project: t('Client study'), excerpt: t('@you could you check the figures before Friday?') },
+  { kind: 'assigned', actor: t('A colleague'), title: t('Update the project plan'), project: t('Client study') },
+  { kind: 'due', title: t('Send the invoice'), project: t('Admin|work') },
 ];
 
 /** What your next email could look like, built from your latest notifications and tasks due tomorrow. */
@@ -112,23 +113,23 @@ function EmailExample({ prefs, onClose }: { prefs: EmailPrefs; onClose: () => vo
         items = items.filter(i => wanted(i.kind));
       } catch { items = []; }
       const real = items.length > 0;
-      const shown = real ? items : SAMPLE.filter(i => !(solo && i.kind !== 'due'));
+      const shown = real ? items : sample().filter(i => !(solo && i.kind !== 'due'));
       setMail({ ...renderEmail(shown, profile?.full_name ?? ''), real });
     })();
   }, [current, profile, prefs, solo]);
   return createPortal(
     <div className="scrim" style={{ zIndex: 80 }} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-label="Example email" style={{ width: 'min(680px,100%)' }}><h2>Example email</h2>
+      <div className="modal" role="dialog" aria-label={t('Example email')} style={{ width: 'min(680px,100%)' }}><h2>{t('Example email')}</h2>
         <div className="mbody">
-          {!mail ? <span className="hint">Putting it together…</span> : <>
+          {!mail ? <span className="hint">{t('Putting it together…')}</span> : <>
             <div className="hint">{mail.real
-              ? 'Built from your latest notifications and your tasks due tomorrow, with the emails you chose.'
-              : 'Nothing to show from your own work yet, so this uses made-up tasks.'} Sent from noreply@flightofthegoose.com.</div>
-            <div className="emailsubj"><span className="muted">Subject</span> {mail.subject}</div>
+              ? t('Built from your latest notifications and your tasks due tomorrow, with the emails you chose.')
+              : t('Nothing to show from your own work yet, so this uses made-up tasks.')} {t('Sent from {address}.', { address: 'noreply@flightofthegoose.com' })}</div>
+            <div className="emailsubj"><span className="muted">{t('Subject')}</span> {mail.subject}</div>
             <div className="emailshot" dangerouslySetInnerHTML={{ __html: mail.html }} />
           </>}
         </div>
-        <div className="mfoot"><span className="grow" /><button className="btn" onClick={onClose}>Close</button></div>
+        <div className="mfoot"><span className="grow" /><button className="btn" onClick={onClose}>{t('Close')}</button></div>
       </div>
     </div>, document.body);
 }

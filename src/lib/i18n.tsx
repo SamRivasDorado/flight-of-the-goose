@@ -27,6 +27,11 @@ export const LANGS: [Lang, string][] = [['es', 'Español'], ['en', 'English']]; 
 const KEY = 'goose.lang';
 
 function detect(): Lang {
+  // links in Goose's invitation and approval emails say which language to open in (?lang=es)
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'en' || q === 'es') { try { localStorage.setItem(KEY, q); } catch { /* private mode */ } return q; }
+  } catch { /* no window */ }
   try { const s = localStorage.getItem(KEY); if (s === 'en' || s === 'es') return s; } catch { /* private mode */ }
   const prefs = typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const p of prefs) { const l = (p ?? '').slice(0, 2).toLowerCase(); if (l === 'es') return 'es'; if (l === 'en') return 'en'; }

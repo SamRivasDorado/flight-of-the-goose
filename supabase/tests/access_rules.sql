@@ -585,4 +585,24 @@ do $$ begin
 end $$;
 reset role;
 
+-- Emails in Spanish: notifications, approvals and invitations follow the language
+select pg_temp.check((email_render('[{"kind":"due","title":"Informe"}]'::jsonb, 'Ana', 'es')->>'html') like '%Hola, Ana:%Vence mañana:%', 'a notification email can be written in Spanish');
+select pg_temp.check((email_render('[{"kind":"due","title":"Report"}]'::jsonb, 'Ann')->>'html') like '%Hello Ann,%Due tomorrow:%', 'English stays the default');
+delete from net.calls; delete from vault.decrypted_secrets;
+insert into vault.decrypted_secrets values ('resend_api_key', 're_test');
+insert into access_requests (email, name, language) values ('es1@example.com', 'Lucía', 'es');
+update access_requests set status = 'approved' where email = 'es1@example.com';
+select pg_temp.check((select body->>'subject' from net.calls order by id desc limit 1) = 'Tu plaza en Goose está lista'
+  and (select body->>'html' from net.calls order by id desc limit 1) like '%&lang=es%Crea tu cuenta%', 'a request from the Spanish website is approved in Spanish');
+update profiles set language = 'es' where id = '00000000-0000-0000-0000-00000000000a';
+insert into workspace_members (workspace_id, email, display_name, access, invited_by)
+  select w, 'invita@example.com', 'Carmen', 'member', sam from ids;
+select pg_temp.check((select body->>'subject' from net.calls order by id desc limit 1) like 'Te invitan a unirte a %'
+  and (select body->>'html' from net.calls order by id desc limit 1) like '%como miembro%', 'someone who uses Goose in Spanish invites in Spanish');
+update profiles set language = null where id = '00000000-0000-0000-0000-00000000000a';
+set role service_role;
+select request_access('viaedge-es@example.com', 'Pepe', '', 'es');
+reset role;
+select pg_temp.check((select language from access_requests where email = 'viaedge-es@example.com') = 'es', 'the website can say which language a request came in');
+
 select 'ALL ACCESS TESTS PASSED' as result;

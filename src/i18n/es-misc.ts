@@ -59,6 +59,14 @@ export const ES_MISC: Record<string, string> = {
   // ---------- Help panel frame (the topics themselves are in components/HelpEs.tsx)
   'Close help': 'Cerrar la ayuda', 'Help topics': 'Temas de ayuda', 'Open {page}': 'Abrir {page}',
 
+  // ---------- the example email (Your profile → Emails → See an example)
+  'A colleague': 'Una compañera', 'Draft the client report': 'Redactar el informe para el cliente', 'Client study': 'Estudio para cliente',
+  '@you could you check the figures before Friday?': '@tú, ¿podrías revisar las cifras antes del viernes?', 'Update the project plan': 'Actualizar el plan del proyecto',
+  'Send the invoice': 'Enviar la factura', 'Admin|work': 'Administración', 'Example email': 'Correo de ejemplo', 'Putting it together…': 'Preparándolo…',
+  'Built from your latest notifications and your tasks due tomorrow, with the emails you chose.': 'Hecho con tus últimos avisos y tus tareas que vencen mañana, con los correos que has elegido.',
+  'Nothing to show from your own work yet, so this uses made-up tasks.': 'Aún no hay nada de tu propio trabajo que mostrar, así que usa tareas inventadas.',
+  'Sent from {address}.': 'Enviado desde {address}.', Subject: 'Asunto',
+
   // ---------- prototype badge
   'Prototype: sample data': 'Prototipo: datos de ejemplo', 'About this prototype': 'Sobre este prototipo', Prototype: 'Prototipo',
   'The same Goose as the live app, with sample data kept in this browser. Nothing you do here reaches the live Goose.': 'El mismo Goose que la aplicación real, con datos de ejemplo guardados en este navegador. Nada de lo que hagas aquí llega al Goose real.',
