@@ -10,12 +10,14 @@ import { ES_STRATEGY } from './es-strategy';
 import { ES_PROJECTS } from './es-projects';
 import { ES_TASKS } from './es-tasks';
 import { ES_TEAM } from './es-team';
+import { ES_REVIEW } from './es-review';
 
 export const ES: Record<string, string> = {
   ...ES_STRATEGY,
   ...ES_PROJECTS,
   ...ES_TASKS,
   ...ES_TEAM,
+  ...ES_REVIEW,
   // ---------- top bar and app shell
   Timeline: 'Cronograma', Strategy: 'Estrategia', Projects: 'Proyectos', Tasks: 'Tareas', Team: 'Equipo', Review: 'Revisión', Insights: 'Análisis',
   Help: 'Ayuda', 'Sign out': 'Salir', 'Search tasks': 'Buscar tareas', 'Search tasks|placeholder': 'Buscar', 'New task': 'Nueva tarea',

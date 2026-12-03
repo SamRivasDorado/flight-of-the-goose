@@ -4,7 +4,7 @@
  * (or the day it was created, if it has none). Hours sit on tasks, so they follow the same rule.
  */
 import type { Task } from './types';
-import { loc } from './i18n';
+import { loc, t } from './i18n';
 
 export type PeriodKind = 'thisWeek' | 'lastWeek' | 'last7' | 'last30' | 'last90' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'lastQuarter'
   | 'thisYear' | 'lastYear' | 'all' | 'custom';
@@ -17,7 +17,7 @@ export const PERIODS: [PeriodKind, string][] = [
   ['thisMonth', 'This month'], ['lastMonth', 'Last month'], ['thisQuarter', 'This quarter'], ['lastQuarter', 'Last quarter'],
   ['thisYear', 'This year'], ['lastYear', 'Last year'], ['all', 'All time'], ['custom', 'Choose dates…'],
 ];
-export const periodName = (p: Period) => p.kind === 'custom' ? 'Chosen dates' : PERIODS.find(x => x[0] === p.kind)?.[1] ?? '';
+export const periodName = (p: Period) => t(p.kind === 'custom' ? 'Chosen dates' : PERIODS.find(x => x[0] === p.kind)?.[1] ?? '');
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

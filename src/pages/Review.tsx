@@ -15,7 +15,7 @@ import { PeriodPicker } from '../components/PeriodPicker';
 import { periodName, range as periodRange, taskDay, type Period } from '../lib/period';
 import { NO_PROJECT_COLOR, ProjectChip } from '../components/ProjectChip';
 import { projectHref } from './Projects';
-import { loc } from '../lib/i18n';
+import { loc, t as tr, tn } from '../lib/i18n';
 
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const monday = (d: Date) => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7));
@@ -57,7 +57,7 @@ export function Review() {
   }
 
   if (error) return <div className="err">{error}</div>;
-  if (!data) return <span className="muted">Loading…</span>;
+  if (!data) return <span className="muted">{tr('Loading…')}</span>;
 
   const q = ui.q.trim().toLowerCase();
   // members (and guests) review only the tasks assigned to them
@@ -82,7 +82,7 @@ export function Review() {
   type Row = { label: string; color: string; h: number; n: number };
   const byProj = new Map<string, Row>();
   done.forEach(t => { const p = proj(t.project_id), k = p ? p.id : '_';
-    if (!byProj.has(k)) byProj.set(k, { label: p ? p.name : 'No project', color: p ? p.color : NO_PROJECT_COLOR, h: 0, n: 0 });
+    if (!byProj.has(k)) byProj.set(k, { label: p ? p.name : tr('No project'), color: p ? p.color : NO_PROJECT_COLOR, h: 0, n: 0 });
     const o = byProj.get(k)!; o.h += Number(t.hours) || 0; o.n++; });
   const projRows = [...byProj.values()].sort((x, y) => y.h - x.h || y.n - x.n);
   const topOf = (id: string) => { const g = data.goals.find(x => x.id === id); return g ? (g.parent_id ?? g.id) : null; };
@@ -90,7 +90,7 @@ export function Review() {
     if (t.project_id) data.goals.forEach(g => { if (g.project_ids.includes(t.project_id!)) out.add(g.parent_id ?? g.id); }); return [...out]; };
   const byGoal = new Map<string, Row>();
   done.forEach(t => { const gs = taskTopGoals(t); (gs.length ? gs : ['_']).forEach(k => { const g = data.goals.find(x => x.id === k);
-    if (!byGoal.has(k)) byGoal.set(k, { label: g ? g.title : 'Not linked to a goal', color: g ? goalStatus(g.status).color : NO_PROJECT_COLOR, h: 0, n: 0 });
+    if (!byGoal.has(k)) byGoal.set(k, { label: g ? g.title : tr('Not linked to a goal'), color: g ? goalStatus(g.status).color : NO_PROJECT_COLOR, h: 0, n: 0 });
     const o = byGoal.get(k)!; o.h += Number(t.hours) || 0; o.n++; }); });
   const goalRows = [...byGoal.entries()].sort((x, y) => Number(x[0] === '_') - Number(y[0] === '_') || y[1].h - x[1].h || y[1].n - x[1].n).map(e => e[1]);
   const bdDims = (rv.dims ?? []).map(id => lens.dims.find(d => d.id === id)).filter(Boolean) as typeof lens.dims;
@@ -98,29 +98,29 @@ export function Review() {
   if (bdDims.length) done.forEach(t => {
     const parts = bdDims.map(d => d.options.find(o => o.id === lens.eff(t, d.id).option));
     const k = parts.map(o => o?.id ?? '_').join('|');
-    if (!byDim.has(k)) byDim.set(k, { label: parts.map(o => o?.label ?? 'Not set').join(' · '), color: parts.find(Boolean)?.color ?? NO_PROJECT_COLOR, h: 0, n: 0 });
+    if (!byDim.has(k)) byDim.set(k, { label: parts.map(o => o?.label ?? tr('Not set')).join(' · '), color: parts.find(Boolean)?.color ?? NO_PROJECT_COLOR, h: 0, n: 0 });
     const o = byDim.get(k)!; o.h += Number(t.hours) || 0; o.n++; });
   const dimRows = [...byDim.values()].sort((x, y) => y.h - x.h || y.n - x.n);
   const useH = hoursDone > 0, metric = (r: Row) => (useH ? r.h : r.n);
   const bars = (rows: Row[], total?: number) => { const max = Math.max(1e-9, ...rows.map(metric)); return rows.map((r, i) => (
     <div key={i} className="hbar"><span title={r.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
       <span className="b"><i style={{ width: `${metric(r) / max * 100}%`, ['--c' as string]: r.color }} /></span>
-      <span className="mono">{useH ? `${hrs(r.h)} h` : `${r.n} task${r.n > 1 ? 's' : ''}`}{total ? ` · ${Math.round(metric(r) / total * 100)}%` : ''}</span></div>)); };
+      <span className="mono">{useH ? `${hrs(r.h)} ${tr('h')}` : plural(r.n)}{total ? ` · ${Math.round(metric(r) / total * 100)}%` : ''}</span></div>)); };
 
   const range = fmtRange(a, b);
   // paused projects (under the Lens), with the share of their tasks done
   const pausedP = data.projects.filter(p => p.status === 'paused' && lens.project(p, data.tasks)).sort((x, y) => x.name.localeCompare(y.name));
   const pctDone = (id: string) => { const ts = data.tasks.filter(t => t.project_id === id); return ts.length ? Math.round(ts.filter(isDone).length / ts.length * 100) : 0; };
   const pn = (t: Task) => proj(t.project_id) ? ` (${proj(t.project_id)!.name})` : '';
-  const line = (r: Row) => `- ${r.label}: ${r.n} task${r.n > 1 ? 's' : ''}${r.h ? `, ${hrs(r.h)} h` : ''}`;
-  const summary = [`${presetName}: ${range}`, `${done.length} task${done.length === 1 ? '' : 's'} completed, ${hrs(hoursDone)} h logged.`,
-    ...(goalRows.length ? ['', 'By goal:', ...goalRows.map(line)] : []),
-    ...(projRows.length ? ['', 'By project:', ...projRows.map(line)] : []),
-    ...(dimRows.length ? ['', `By ${bdDims.map(d => d.name.toLowerCase()).join(' × ')}:`, ...dimRows.map(line)] : []),
-    ...(pausedP.length ? ['', 'Paused:', ...pausedP.map(p => `- ${p.name}: ${pctDone(p.id)}% done`)] : []),
-    ...(done.length ? ['', 'Completed:', ...done.map(t => `- ${t.title}${pn(t)}`)] : []),
-    ...(slipped.length ? ['', `Open and overdue (${slipped.length}):`, ...slipped.map(t => `- ${t.title}${pn(t)}, due ${fmtDate(t.due_date!, { day: 'numeric', month: 'short', year: 'numeric' })}`)] : []),
-    ...(incUp && upcoming.length ? ['', `Coming up, ${fmtRange(upStart, upEnd)}:`, ...upcoming.map(t => `- ${t.title}${pn(t)}, ${fmtDate(t.due_date!, { weekday: 'short', day: 'numeric', month: 'short' })}`)] : [])].join('\n');
+  const line = (r: Row) => `- ${r.label}: ${plural(r.n)}${r.h ? `, ${hrs(r.h)} ${tr('h')}` : ''}`;
+  const summary = [`${presetName}: ${range}`, tn(done.length, '{n} task completed, {h} h logged.', '{n} tasks completed, {h} h logged.', { h: hrs(hoursDone) }),
+    ...(goalRows.length ? ['', tr('By goal:'), ...goalRows.map(line)] : []),
+    ...(projRows.length ? ['', tr('By project:'), ...projRows.map(line)] : []),
+    ...(dimRows.length ? ['', tr('By {dimensions}:', { dimensions: bdDims.map(d => d.name.toLowerCase()).join(' × ') }), ...dimRows.map(line)] : []),
+    ...(pausedP.length ? ['', tr('Paused:'), ...pausedP.map(p => `- ${p.name}: ${tr('{pct}% done', { pct: pctDone(p.id) })}`)] : []),
+    ...(done.length ? ['', tr('Completed:'), ...done.map(t => `- ${t.title}${pn(t)}`)] : []),
+    ...(slipped.length ? ['', tr('Open and overdue ({n}):', { n: slipped.length }), ...slipped.map(t => `- ${t.title}${pn(t)}, ${tr('due {date}', { date: fmtDate(t.due_date!, { day: 'numeric', month: 'short', year: 'numeric' }) })}`)] : []),
+    ...(incUp && upcoming.length ? ['', tr('Coming up, {range}:', { range: fmtRange(upStart, upEnd) }), ...upcoming.map(t => `- ${t.title}${pn(t)}, ${fmtDate(t.due_date!, { weekday: 'short', day: 'numeric', month: 'short' })}`)] : [])].join('\n');
 
   // ---- goals and projects: progress at the end of the period, what it gained in the period, and time spent
   // progress = share of the tasks (that existed on that day) done by that day; the same rule for goals and projects
@@ -150,88 +150,88 @@ export function Review() {
   const editable = canEdit(ws.access);
   const [showAllDone, setShowAllDone] = [rv.allDone ?? false, (v: boolean) => setRv({ ...rv, allDone: v })];
   const rrow = (t: Task, acts?: ReactNode) => { const d = dueLabel(t.due_date, isDone(t)); const p = proj(t.project_id); return (
-    <div key={t.id} className="rrow"><button className="t" onClick={() => ui.openTask(t.id)}>{t.title || 'Untitled task'}</button>
+    <div key={t.id} className="rrow"><button className="t" onClick={() => ui.openTask(t.id)}>{t.title || tr('Untitled task')}</button>
       {p && <ProjectChip p={p} />}<span className={`mono ${d.cls}`} style={{ fontSize: 12 }}>{d.text}</span>{acts && <span className="acts">{acts}</span>}</div>); };
   const nextMon = iso(addDays(monday(new Date()), 7));
   const slipActs = (t: Task) => editable && <>
-    <button className="btn sm" onClick={() => void act(t, { status: 'done' }, `Marked “${t.title}” complete`)}><Icon name="check" />Done</button>
-    <button className="btn sm" onClick={() => void act(t, { due_date: nextMon }, `Moved “${t.title}” to ${fmtDate(nextMon, { weekday: 'short', day: 'numeric', month: 'short' })}`)}>Next Monday</button>
-    <button className="btn sm" onClick={() => { const d = iso(addDays(parseISO(t.due_date ?? today), 7)); void act(t, { due_date: d }, `Moved “${t.title}” to ${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })}`); }}>+1 week</button>
-    <button className="btn sm ghost" onClick={() => void act(t, { due_date: null }, `Cleared the date of “${t.title}”`)}>No date</button></>;
+    <button className="btn sm" onClick={() => void act(t, { status: 'done' }, tr('Marked “{task}” complete', { task: t.title }))}><Icon name="check" />{tr('Done|button')}</button>
+    <button className="btn sm" onClick={() => void act(t, { due_date: nextMon }, tr('Moved “{task}” to {day}.', { task: t.title, day: fmtDate(nextMon, { weekday: 'short', day: 'numeric', month: 'short' }) }))}>{tr('Next Monday')}</button>
+    <button className="btn sm" onClick={() => { const d = iso(addDays(parseISO(t.due_date ?? today), 7)); void act(t, { due_date: d }, tr('Moved “{task}” to {day}.', { task: t.title, day: fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' }) })); }}>{tr('+1 week')}</button>
+    <button className="btn sm ghost" onClick={() => void act(t, { due_date: null }, tr('Cleared the date of “{task}”', { task: t.title }))}>{tr('No date')}</button></>;
 
   const written = writeSummary({
     period: presetName, range,
-    done: done.map(t => ({ title: t.title || 'Untitled task', project: proj(t.project_id)?.name })), hours: hoursDone, time: projRows,
+    done: done.map(t => ({ title: t.title || tr('Untitled task'), project: proj(t.project_id)?.name })), hours: hoursDone, time: projRows,
     moved: gpRows.filter(r => r.gain > 0 && !r.paused).filter(r => !r.sub || !gpRows.some(g => !g.sub && g.gain > 0)).slice(0, 6).map(r => ({ name: r.name, from: Math.max(0, r.end - r.gain), to: r.end })),
     worried: tops.filter(g => ['warn', 'bad'].includes(goalStatus(g.status).tone)).map(g => ({ name: g.title, label: goalStatus(g.status).label })),
-    slipped: slipped.map(t => ({ title: t.title || 'Untitled task', project: proj(t.project_id)?.name })),
+    slipped: slipped.map(t => ({ title: t.title || tr('Untitled task'), project: proj(t.project_id)?.name })),
     quiet: quiet.map(p => p.name),
     paused: [...gpRows, ...noGoal].filter(r => r.paused).map(r => ({ name: r.name, pct: r.end })),
-    upcoming: incUp ? upcoming.map(t => ({ title: t.title || 'Untitled task', project: proj(t.project_id)?.name, when: fmtDate(t.due_date!, { weekday: 'short', day: 'numeric', month: 'short' }) })) : null,
+    upcoming: incUp ? upcoming.map(t => ({ title: t.title || tr('Untitled task'), project: proj(t.project_id)?.name, when: fmtDate(t.due_date!, { weekday: 'short', day: 'numeric', month: 'short' }) })) : null,
     upRange: fmtRange(upStart, upEnd),
   });
-  const timeOf = (r: { h: number; n: number }) => (useH ? (r.h ? `${hrs(r.h)} h` : '–') : (r.n ? plural(r.n) : '–'));
+  const timeOf = (r: { h: number; n: number }) => (useH ? (r.h ? `${hrs(r.h)} ${tr('h')}` : '–') : (r.n ? plural(r.n) : '–'));
   const gpLine = (r: GP) => (
     <div key={r.key} className={`gprow ${r.sub ? 'sub' : 'top'}`}>
       <a className="gpname" href={r.href} title={`${r.name} · ${r.status}`}><span className="gpdot" style={{ background: r.dot }} /><span className="gpnm">{r.name}</span>
-        {r.paused && <span className="gptag">Paused</span>}</a>
-      <span className={`gpbar ${r.paused ? 'gppaused' : ''}`} title={`${r.end}% of its tasks done${r.paused ? ' when it was paused' : ''}${r.gain > 0 ? `, +${r.gain} points in this period` : ''}`} style={{ ['--c' as string]: r.color }}>
+        {r.paused && <span className="gptag">{tr('Paused')}</span>}</a>
+      <span className={`gpbar ${r.paused ? 'gppaused' : ''}`} title={`${tr(r.paused ? '{pct}% of its tasks done when it was paused' : '{pct}% of its tasks done', { pct: r.end })}${r.gain > 0 ? `, ${tr('+{n} points in this period', { n: r.gain })}` : ''}`} style={{ ['--c' as string]: r.color }}>
         <i style={{ width: `${Math.max(0, r.end - Math.max(0, r.gain))}%` }} />{r.gain > 0 && <b style={{ left: `${r.end - r.gain}%`, width: `${r.gain}%` }} />}</span>
       <span className="mono gpn">{r.end}%</span>
-      <span className={`mono gpn ${r.gain > 0 ? 'up' : r.gain < 0 ? 'down' : ''}`} title={r.gain < 0 ? 'New tasks were added in this period, so the share done went down' : undefined}>{r.gain > 0 ? `+${r.gain}` : r.gain < 0 ? `−${-r.gain}` : '–'}</span>
+      <span className={`mono gpn ${r.gain > 0 ? 'up' : r.gain < 0 ? 'down' : ''}`} title={r.gain < 0 ? tr('New tasks were added in this period, so the share done went down') : undefined}>{r.gain > 0 ? `+${r.gain}` : r.gain < 0 ? `−${-r.gain}` : '–'}</span>
       <span className="mono gpn">{timeOf(r)}</span>
     </div>);
 
   const doneShown = showAllDone ? [...done].reverse() : [...done].reverse().slice(0, 5);
   return (
     <>
-      <div className="ph"><h1>Review</h1><span className="sub">{presetName} · {range}{self ? ' · your own tasks' : ''}</span></div>
+      <div className="ph"><h1>{tr('Review')}</h1><span className="sub">{presetName} · {range}{self ? ` · ${tr('your own tasks')}` : ''}</span></div>
       <PeriodPicker p={period} r={{ from: a, to: b }} onChange={setPeriod} />
       {msg && <div className="note">{msg}</div>}
       <div className="rv rv2"><div className="colm">
         <div className="panel"><div className="bigrow">
-          <div><div className="big tone-good">{done.length}</div><span>tasks completed</span></div>
-          <div><div className="big">{hrs(hoursDone)}</div><span>hours logged on them</span></div>
-          <div><div className={`big ${slipped.length ? 'tone-bad' : ''}`}>{slipped.length}</div><span>open and overdue</span></div>
-          <div><div className={`big ${upcoming.length ? 'tone-warn' : ''}`}>{upcoming.length}</div><span>coming up</span></div>
-          <div><div className="big">{notesR.length}</div><span>notebook entries</span></div></div></div>
+          <div><div className="big tone-good">{done.length}</div><span>{tr('tasks completed')}</span></div>
+          <div><div className="big">{hrs(hoursDone)}</div><span>{tr('hours logged on them')}</span></div>
+          <div><div className={`big ${slipped.length ? 'tone-bad' : ''}`}>{slipped.length}</div><span>{tr('open and overdue')}</span></div>
+          <div><div className={`big ${upcoming.length ? 'tone-warn' : ''}`}>{upcoming.length}</div><span>{tr('coming up')}</span></div>
+          <div><div className="big">{notesR.length}</div><span>{tr('notebook entries')}</span></div></div></div>
         <SummaryPanel written={written} list={summary} mode={rv.sumMode ?? 'written'} onMode={m => setRv({ ...rv, sumMode: m })} incUp={incUp}
-          defaultNote={rv.inc == null ? (touchesNow ? 'on by default for current periods' : 'off by default for past periods') : null}
+          defaultNote={rv.inc == null ? (touchesNow ? tr('on by default for current periods') : tr('off by default for past periods')) : null}
           onInc={v => setRv({ ...rv, inc: v })} />
-        <div className="panel"><h2>Goals and projects<span>{useH ? `${hrs(hoursDone)} h logged on completed tasks` : 'no hours logged, so counting tasks'}</span></h2>
-          <div className="gprow gphead"><span /><span>Progress</span><span /><span>Gain</span><span>{useH ? 'Time' : 'Done'}</span></div>
+        <div className="panel"><h2>{tr('Goals and projects')}<span>{useH ? tr('{h} h logged on completed tasks', { h: hrs(hoursDone) }) : tr('no hours logged, so counting tasks')}</span></h2>
+          <div className="gprow gphead"><span /><span>{tr('Progress')}</span><span /><span>{tr('Gain')}</span><span>{useH ? tr('Time') : tr('Done|count')}</span></div>
           {gpRows.map(gpLine)}
-          {noGoal.length > 0 && <>{gpRows.length > 0 && <div className="gpsec">Projects without a goal</div>}{noGoal.map(gpLine)}</>}
-          {loose && <div className="gprow sub"><span className="gpname muted"><span className="gpdot" style={{ background: NO_PROJECT_COLOR }} />Tasks without a project</span><span /><span /><span /><span className="mono gpn">{timeOf(loose)}</span></div>}
-          {!gpRows.length && !noGoal.length && !loose && <span className="hint">No goals or active projects yet.</span>}
+          {noGoal.length > 0 && <>{gpRows.length > 0 && <div className="gpsec">{tr('Projects without a goal')}</div>}{noGoal.map(gpLine)}</>}
+          {loose && <div className="gprow sub"><span className="gpname muted"><span className="gpdot" style={{ background: NO_PROJECT_COLOR }} />{tr('Tasks without a project')}</span><span /><span /><span /><span className="mono gpn">{timeOf(loose)}</span></div>}
+          {!gpRows.length && !noGoal.length && !loose && <span className="hint">{tr('No goals or active projects yet.')}</span>}
           {lens.dims.length > 0 && <div className="gpdims">
-            <div className="presets" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}><span className="h3" style={{ margin: '0 6px 0 0' }}>Time by</span>{lens.dims.map(d => { const on = (rv.dims ?? []).includes(d.id); return (
+            <div className="presets" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}><span className="h3" style={{ margin: '0 6px 0 0' }}>{tr('Time by')}</span>{lens.dims.map(d => { const on = (rv.dims ?? []).includes(d.id); return (
               <button key={d.id} className={`chipbtn ${on ? 'on' : ''}`} aria-pressed={on}
                 onClick={() => setRv({ ...rv, dims: on ? (rv.dims ?? []).filter(x => x !== d.id) : [...(rv.dims ?? []), d.id] })}>{d.name}</button>); })}</div>
-            {bdDims.length > 0 && (dimRows.length ? <><div className="h3" style={{ marginTop: 8 }}>By {bdDims.map(d => d.name.toLowerCase()).join(' × ')}</div>{bars(dimRows, dimRows.reduce((s, r) => s + metric(r), 0))}</>
-                : <span className="hint">Nothing completed in this period.</span>)}</div>}
+            {bdDims.length > 0 && (dimRows.length ? <><div className="h3" style={{ marginTop: 8 }}>{tr('By {dimensions}', { dimensions: bdDims.map(d => d.name.toLowerCase()).join(' × ') })}</div>{bars(dimRows, dimRows.reduce((s, r) => s + metric(r), 0))}</>
+                : <span className="hint">{tr('Nothing completed in this period.')}</span>)}</div>}
         </div>
       </div><div className="colm rvside">
-        <div className="panel tone-bad"><h2>Slipped<span>{slipped.length} open and overdue</span></h2>
-          {slipped.map(t => rrow(t, slipActs(t)))}{slipped.length === 0 && <span className="hint">Nothing overdue.</span>}</div>
-        <div className="panel tone-warn"><h2>Coming up<span>{fmtRange(upStart, upEnd)}</span></h2>
-          {upcoming.map(t => rrow(t))}{upcoming.length === 0 && <span className="hint">Nothing scheduled in this window.</span>}</div>
-        <div className="panel tone-good"><h2>Done<span>{done.length} in this period</span></h2>
-          {doneShown.map(t => rrow(t, t.hours ? <span className="mono muted" style={{ fontSize: 12 }}>{hrs(t.hours)} h</span>
-            : editable && <button className="btn sm ghost" onClick={() => ui.openTask(t.id)}><Icon name="clock" />Add time</button>))}
-          {done.length > 5 && <button className="linkbtn" style={{ alignSelf: 'flex-start' }} onClick={() => setShowAllDone(!showAllDone)}>{showAllDone ? 'Show the latest 5' : `Show all ${done.length}`}</button>}
-          {done.length === 0 && <span className="hint">No tasks completed in this period.</span>}</div>
-        <div className="panel"><h2>Quiet projects<span>nothing happened in this period</span></h2>
+        <div className="panel tone-bad"><h2>{tr('Slipped')}<span>{tr('{n} open and overdue', { n: slipped.length })}</span></h2>
+          {slipped.map(t => rrow(t, slipActs(t)))}{slipped.length === 0 && <span className="hint">{tr('Nothing overdue.')}</span>}</div>
+        <div className="panel tone-warn"><h2>{tr('Coming up')}<span>{fmtRange(upStart, upEnd)}</span></h2>
+          {upcoming.map(t => rrow(t))}{upcoming.length === 0 && <span className="hint">{tr('Nothing scheduled in this window.')}</span>}</div>
+        <div className="panel tone-good"><h2>{tr('Done|panel')}<span>{tr('{n} in this period', { n: done.length })}</span></h2>
+          {doneShown.map(t => rrow(t, t.hours ? <span className="mono muted" style={{ fontSize: 12 }}>{hrs(t.hours)} {tr('h')}</span>
+            : editable && <button className="btn sm ghost" onClick={() => ui.openTask(t.id)}><Icon name="clock" />{tr('Add time')}</button>))}
+          {done.length > 5 && <button className="linkbtn" style={{ alignSelf: 'flex-start' }} onClick={() => setShowAllDone(!showAllDone)}>{showAllDone ? tr('Show the latest 5') : tr('Show all {n}', { n: done.length })}</button>}
+          {done.length === 0 && <span className="hint">{tr('No tasks completed in this period.')}</span>}</div>
+        <div className="panel"><h2>{tr('Quiet projects')}<span>{tr('nothing happened in this period')}</span></h2>
           {quiet.map(p => { const last = lastActivity(p, data.tasks, data.noteDates); return (
             <div key={p.id} className="rrow"><a className="t" href={projectHref(p.id)} style={{ textDecoration: 'none', color: 'inherit' }}><ProjectChip p={p} /></a>
-              <span className="muted" style={{ fontSize: 12 }}>{last ? `last ${fmtDate(last, { day: 'numeric', month: 'short' })}` : 'no activity yet'}</span></div>); })}
-          {quiet.length === 0 && <span className="hint">{active.length ? 'Every active project moved in this period.' : 'No active projects.'}</span>}</div>
+              <span className="muted" style={{ fontSize: 12 }}>{last ? tr('last {date}', { date: fmtDate(last, { day: 'numeric', month: 'short' }) }) : tr('no activity yet')}</span></div>); })}
+          {quiet.length === 0 && <span className="hint">{active.length ? tr('Every active project moved in this period.') : tr('No active projects.')}</span>}</div>
       </div></div>
     </>
   );
 }
 
-const plural = (n: number) => `${n} task${n === 1 ? '' : 's'}`;
+const plural = (n: number) => tn(n, '{n} task', '{n} tasks');
 
 /** The text to share: written by Goose in sentences, or the plain list. Editable before copying. */
 function SummaryPanel({ written, list, mode, onMode, incUp, defaultNote, onInc }: {
@@ -250,17 +250,17 @@ function SummaryPanel({ written, list, mode, onMode, incUp, defaultNote, onInc }
     setCopied(true); setTimeout(() => setCopied(false), 1800);
   }
   return (
-    <div className="panel"><h2>Summary to share
-        <span className="seg" role="group" aria-label="Summary style" style={{ marginLeft: 'auto' }}>
-          <button className={mode === 'written' ? 'on' : ''} onClick={() => onMode('written')}>Written</button>
-          <button className={mode === 'list' ? 'on' : ''} onClick={() => onMode('list')}>List</button></span></h2>
-      <textarea ref={box} id="rv-sum" className={`notes ${mode === 'written' ? 'rvwritten' : ''}`} aria-label="Summary to share" value={text} onChange={e => setText(e.target.value)}
+    <div className="panel"><h2>{tr('Summary to share')}
+        <span className="seg" role="group" aria-label={tr('Summary style')} style={{ marginLeft: 'auto' }}>
+          <button className={mode === 'written' ? 'on' : ''} onClick={() => onMode('written')}>{tr('Written')}</button>
+          <button className={mode === 'list' ? 'on' : ''} onClick={() => onMode('list')}>{tr('List')}</button></span></h2>
+      <textarea ref={box} id="rv-sum" className={`notes ${mode === 'written' ? 'rvwritten' : ''}`} aria-label={tr('Summary to share')} value={text} onChange={e => setText(e.target.value)}
         style={{ fontSize: mode === 'written' ? 14 : 12.5, minHeight: 120, maxHeight: 640, resize: 'vertical' }} />
       <div className="row" style={{ alignItems: 'center' }}>
-        <button className="btn sm" onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} />{copied ? 'Copied' : 'Copy summary'}</button>
-        {text !== source && <button className="btn sm ghost" onClick={() => setText(source)}>Undo my changes</button>}
+        <button className="btn sm" onClick={() => void copy()}><Icon name={copied ? 'check' : 'copy'} />{copied ? tr('Copied') : tr('Copy summary')}</button>
+        {text !== source && <button className="btn sm ghost" onClick={() => setText(source)}>{tr('Undo my changes')}</button>}
         <span className="grow" />
-        <label className="chk"><input type="checkbox" checked={incUp} onChange={e => onInc(e.target.checked)} />Include coming up{defaultNote && <span className="muted"> ({defaultNote})</span>}</label>
+        <label className="chk"><input type="checkbox" checked={incUp} onChange={e => onInc(e.target.checked)} />{tr('Include coming up')}{defaultNote && <span className="muted"> ({defaultNote})</span>}</label>
       </div>
     </div>);
 }
