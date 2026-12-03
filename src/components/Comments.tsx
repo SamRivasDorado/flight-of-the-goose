@@ -4,17 +4,18 @@ import { addComment, deleteComment, listComments, listMembers, noCommentsTable, 
 import { useSolo } from '../lib/solo';
 import { canEdit, type Comment, type Member } from '../lib/types';
 import { Avatar } from './Logo';
+import { loc, t } from '../lib/i18n';
 
 /** Lets the inbox and comment counts know something changed. */
 export const commentsChanged = () => window.dispatchEvent(new Event('goose:comments'));
 
 const when = (iso: string) => {
   const d = new Date(iso), today = new Date();
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === today.toDateString()) return `today ${time}`;
+  const time = d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === today.toDateString()) return t('today {time}', { time });
   const y = new Date(today); y.setDate(y.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return `yesterday ${time}`;
-  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })} ${time}`;
+  if (d.toDateString() === y.toDateString()) return t('yesterday {time}', { time });
+  return `${d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })} ${time}`;
 };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -78,11 +79,11 @@ export function MentionArea({ value, onChange, members, me, solo, onKeyDown, onB
         onBlur={() => { setTimeout(() => setPick(null), 150); onBlur?.(); }} />
       {pick && !rest.readOnly && matches.length === 0 && (
         <div className="mpick none" role="status">{solo
-          ? 'Solo mode is on, so there is nobody else to mention. Switch it off in Your profile to work with others.'
-          : people.length === 0 ? 'Nobody else is in this workspace yet. Invite people from the Team page to mention them.'
-          : `Nobody here is called “${pick.q}”.`}</div>)}
+          ? t('Solo mode is on, so there is nobody else to mention. Switch it off in Your profile to work with others.')
+          : people.length === 0 ? t('Nobody else is in this workspace yet. Invite people from the Team page to mention them.')
+          : t('Nobody here is called “{q}”.', { q: pick.q })}</div>)}
       {pick && !rest.readOnly && matches.length > 0 && (
-        <div className="mpick" role="listbox" aria-label="Mention someone">
+        <div className="mpick" role="listbox" aria-label={t('Mention someone')}>
           {matches.map((m, i) => (
             <button key={m.id} role="option" aria-selected={i === pick.i} className={i === pick.i ? 'on' : ''}
               onMouseDown={e => { e.preventDefault(); choose(m); }}><Avatar m={m} size="sm" />{m.display_name}{m.title && <span className="muted">{m.title}</span>}</button>))}
@@ -106,13 +107,13 @@ function Composer({ members, me, initial = '', solo, busy, submitLabel, onSubmit
   return (
     <div className="ccompose">
       <MentionArea className="notes" rows={2} value={text} onChange={setText} members={members} me={me} solo={solo} autoFocus={autoFocus}
-        aria-label="Write a comment" placeholder="Write a comment. Type @ to mention someone."
+        aria-label={t('Write a comment')} placeholder={t('Write a comment. Type @ to mention someone.')}
         onKeyDown={e => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!e.repeat) void submit(); }
           if (e.key === 'Escape' && onCancel) { e.stopPropagation(); onCancel(); }
         }} />
-      <div className="cfoot"><span className="hint">Ctrl or ⌘ + Enter to send</span><span className="grow" />
-        {onCancel && <button className="btn sm ghost" onClick={onCancel}>Cancel</button>}
+      <div className="cfoot"><span className="hint">{t('Ctrl or ⌘ + Enter to send')}</span><span className="grow" />
+        {onCancel && <button className="btn sm ghost" onClick={onCancel}>{t('Cancel')}</button>}
         <button className="btn sm primary" disabled={busy || !text.trim()} onClick={() => void submit()}>{submitLabel}</button></div>
     </div>);
 }
@@ -149,8 +150,8 @@ export function CommentThread({ target, autoFocus, onCount }: { target: { task_i
     finally { setBusy(false); }
   }
 
-  if (missing) return <div className="hint">Comments need a one-time database update first.</div>;
-  if (!list) return <div className="hint">{err ?? 'Loading comments…'}</div>;
+  if (missing) return <div className="hint">{t('Comments need a one-time database update first.')}</div>;
+  if (!list) return <div className="hint">{err ?? t('Loading comments…')}</div>;
   const writer = canEdit(ws.access);
   return (
     <div className="cthread">
@@ -159,28 +160,28 @@ export function CommentThread({ target, autoFocus, onCount }: { target: { task_i
         const own = c.author_member_id === ws.member_id;
         if (editing === c.id) return (
           <div key={c.id} className="cmt"><Avatar m={a} size="sm" />
-            <div className="cmain"><Composer members={members} me={ws.member_id} initial={c.body} solo={solo} busy={busy} submitLabel="Save" autoFocus
+            <div className="cmain"><Composer members={members} me={ws.member_id} initial={c.body} solo={solo} busy={busy} submitLabel={t('Save')} autoFocus
               onCancel={() => setEditing(null)} onSubmit={async (b, m) => { const ok = await run(() => updateComment(c.id, b, m)); if (ok) setEditing(null); return ok; }} /></div></div>);
         return (
           <div key={c.id} className="cmt">
             {a ? <Avatar m={a} size="sm" /> : <span className="av sm" style={{ ['--c' as string]: '#999' }}>?</span>}
             <div className="cmain">
-              <div className="chead"><b>{a?.display_name ?? 'Someone who left'}</b><span className="muted">{when(c.created_at)}{c.edited_at ? ' · edited' : ''}</span>
+              <div className="chead"><b>{a?.display_name ?? t('Someone who left')}</b><span className="muted">{when(c.created_at)}{c.edited_at ? ` · ${t('edited')}` : ''}</span>
                 <span className="grow" />
-                {own && <button className="linkbtn" onClick={() => setEditing(c.id)}>Edit</button>}
-                {(own || ws.access === 'admin') && <button className="linkbtn" onClick={() => setConfirmDel(c.id)}>Delete</button>}</div>
-              {confirmDel === c.id && <div className="confirm" style={{ margin: '4px 0' }}>Delete this comment?<span className="grow" />
-                <button className="btn sm" onClick={() => setConfirmDel(null)}>Keep</button>
-                <button className="btn sm danger" onClick={() => void run(async () => { await deleteComment(c.id); setConfirmDel(null); })}>Delete</button></div>}
+                {own && <button className="linkbtn" onClick={() => setEditing(c.id)}>{t('Edit')}</button>}
+                {(own || ws.access === 'admin') && <button className="linkbtn" onClick={() => setConfirmDel(c.id)}>{t('Delete')}</button>}</div>
+              {confirmDel === c.id && <div className="confirm" style={{ margin: '4px 0' }}>{t('Delete this comment?')}<span className="grow" />
+                <button className="btn sm" onClick={() => setConfirmDel(null)}>{t('Keep')}</button>
+                <button className="btn sm danger" onClick={() => void run(async () => { await deleteComment(c.id); setConfirmDel(null); })}>{t('Delete')}</button></div>}
               <div className="cmtbody"><CommentBody c={c} members={members} /></div>
             </div>
           </div>);
       })}
-      {list.length === 0 && !writer && <div className="hint">No comments yet.</div>}
+      {list.length === 0 && !writer && <div className="hint">{t('No comments yet.')}</div>}
       {writer
-        ? <Composer members={members} me={ws.member_id} solo={solo} busy={busy} submitLabel="Comment" autoFocus={autoFocus}
+        ? <Composer members={members} me={ws.member_id} solo={solo} busy={busy} submitLabel={t('Comment')} autoFocus={autoFocus}
             onSubmit={(b, m) => run(() => addComment(ws.workspace_id, ws.member_id, target, b, m))} />
-        : <div className="hint">Guests can read comments but not write them.</div>}
+        : <div className="hint">{t('Guests can read comments but not write them.')}</div>}
       {err && <div className="err">{err}</div>}
     </div>);
 }

@@ -6,6 +6,7 @@ import { PERSON_COLORS, PROJECT_COLORS } from '../config';
 import { Avatar, Icon } from './Logo';
 import { imageUrl, removeImage, uploadImage } from '../lib/images';
 import { ImagePicker, NO_PICK, useRevoke, type PickedImage } from './ImagePicker';
+import { t as tr } from '../lib/i18n';
 
 /** Team colours: three extra strong colours plus the project palette (as in the prototype). */
 export const TEAM_COLORS = ['#D0453A', '#8E5CC2', '#4A7FC1', ...PROJECT_COLORS];
@@ -56,7 +57,7 @@ export function TeamDialog({ team, members, count, canDelete, onClose, onSaved }
 
   async function save() {
     if (busy) return;   // one save at a time (a held Enter repeats)
-    if (!d.name.trim()) { setErr('Give the team a name.'); return; }
+    if (!d.name.trim()) { setErr(tr('Give the team a name.')); return; }
     setBusy(true);
     try {
       const row = { ...d, name: d.name.trim() };
@@ -75,32 +76,32 @@ export function TeamDialog({ team, members, count, canDelete, onClose, onSaved }
   }
 
   return (
-    <Modal title={team ? 'Team settings' : 'New team'} onClose={onClose} foot={<>
-      {team && canDelete && <button className="btn danger ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" />Delete</button>}
+    <Modal title={team ? tr('Team settings') : tr('New team')} onClose={onClose} foot={<>
+      {team && canDelete && <button className="btn danger ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" />{tr('Delete')}</button>}
       {err && <span className="err">{err}</span>}<span className="grow" />
-      <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : base ? 'Save' : <><Icon name="plus" />Create team</>}</button></>}>
-      <div><label className="lbl" htmlFor="te-name">Name</label>
-        <input id="te-name" className="field-in" style={{ width: '100%' }} value={d.name} autoFocus placeholder="e.g. Reservoir modelling"
+      <button className="btn" onClick={onClose}>{tr('Cancel')}</button>
+      <button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? tr('Saving…') : base ? tr('Save') : <><Icon name="plus" />{tr('Create team')}</>}</button></>}>
+      <div><label className="lbl" htmlFor="te-name">{tr('Name')}</label>
+        <input id="te-name" className="field-in" style={{ width: '100%' }} value={d.name} autoFocus placeholder={tr('e.g. Reservoir modelling')}
           onChange={e => set({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) void save(); }} /></div>
-      <div><span className="lbl">Members</span><div className="pplpick">
+      <div><span className="lbl">{tr('Members')}</span><div className="pplpick">
         {members.map(m => <button key={m.id} type="button" className={`pp ${d.member_ids.includes(m.id) ? 'on' : ''}`} aria-pressed={d.member_ids.includes(m.id)} onClick={() => toggle(m.id)}>
           <Avatar m={m} size="sm" />{m.display_name}</button>)}</div></div>
-      <div className="row2"><div><label className="lbl" htmlFor="te-lead">Lead</label>
+      <div className="row2"><div><label className="lbl" htmlFor="te-lead">{tr('Lead')}</label>
         <select id="te-lead" className="field-in" style={{ width: '100%' }} value={d.lead_member_id ?? ''} onChange={e => set({ lead_member_id: e.target.value || null })}>
-          <option value="">No lead</option>{members.filter(m => d.member_ids.includes(m.id)).map(m => <option key={m.id} value={m.id}>{m.display_name}</option>)}</select>
-        <div className="hint" style={{ marginTop: 4 }}>The lead can change the team’s members and settings.</div></div><div /></div>
-      <div><span className="lbl">Colour</span><div className="swatches">
-        {TEAM_COLORS.map(c => <button key={c} type="button" className={`swt ${d.color.toLowerCase() === c.toLowerCase() ? 'on' : ''}`} style={{ ['--c' as string]: c }} aria-label={`Colour ${c}`} onClick={() => set({ color: c })} />)}
-        <label className="swt custom" title="Any colour" style={{ position: 'relative' }}>+<input type="color" value={d.color} onChange={e => set({ color: e.target.value })} aria-label="Pick any colour" /></label>
+          <option value="">{tr('No lead')}</option>{members.filter(m => d.member_ids.includes(m.id)).map(m => <option key={m.id} value={m.id}>{m.display_name}</option>)}</select>
+        <div className="hint" style={{ marginTop: 4 }}>{tr('The lead can change the team’s members and settings.')}</div></div><div /></div>
+      <div><span className="lbl">{tr('Colour')}</span><div className="swatches">
+        {TEAM_COLORS.map(c => <button key={c} type="button" className={`swt ${d.color.toLowerCase() === c.toLowerCase() ? 'on' : ''}`} style={{ ['--c' as string]: c }} aria-label={tr('Colour {c}', { c })} onClick={() => set({ color: c })} />)}
+        <label className="swt custom" title={tr('Any colour')} style={{ position: 'relative' }}>+<input type="color" value={d.color} onChange={e => set({ color: e.target.value })} aria-label={tr('Pick any colour')} /></label>
       </div></div>
-      <div><span className="lbl">Badge</span>
+      <div><span className="lbl">{tr('Badge')}</span>
         <ImagePicker hasImage={hasImage} onError={setErr} onPick={setImg} onClear={() => setImg({ ...NO_PICK, cleared: true })}
-          preview={<TeamAvatar t={{ name: d.name || 'Team', color: d.color, image_path: img.cleared ? null : base?.image_path }} size="lg" src={img.blob ? img.preview : undefined} />}
-          hint={hasImage ? 'The image replaces the initials everywhere the team appears.' : 'Without an image, the team shows its initials on its colour.'} /></div>
-      {confirmDel && <div className="confirm">Delete this team? People stay; projects shared with it lose those members unless they are added directly.<span style={{ flex: 1 }} />
-        <button className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button>
-        <button className="btn sm danger" disabled={busy} onClick={() => void remove()}>Delete team</button></div>}
+          preview={<TeamAvatar t={{ name: d.name || tr('Team'), color: d.color, image_path: img.cleared ? null : base?.image_path }} size="lg" src={img.blob ? img.preview : undefined} />}
+          hint={hasImage ? tr('The image replaces the initials everywhere the team appears.') : tr('Without an image, the team shows its initials on its colour.')} /></div>
+      {confirmDel && <div className="confirm">{tr('Delete this team? People stay; projects shared with it lose those members unless they are added directly.')}<span style={{ flex: 1 }} />
+        <button className="btn sm" onClick={() => setConfirmDel(false)}>{tr('Keep')}</button>
+        <button className="btn sm danger" disabled={busy} onClick={() => void remove()}>{tr('Delete team')}</button></div>}
     </Modal>);
 }
 
@@ -121,15 +122,15 @@ export function PersonDialog({ person, teams, count, onClose, onSaved }: {
   async function save() {
     if (busy) return;   // one save at a time (a held Enter repeats)
     const email = d.email.trim().toLowerCase();
-    if (!person && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr('Add a valid email address.'); return; }
-    if (!d.display_name.trim()) { setErr('Add a name.'); return; }
+    if (!person && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr(tr('Add a valid email address.')); return; }
+    if (!d.display_name.trim()) { setErr(tr('Add a name.')); return; }
     setBusy(true);
     try {
       let id = person?.id;
       if (person) await updateMember(person.id, { display_name: d.display_name.trim(), title: d.title.trim(), ...(self ? {} : { access: d.access }) });
       else id = (await inviteMemberChecked(ws.workspace_id, ws.member_id, { email, display_name: d.display_name.trim(), title: d.title.trim(), access: d.access, color: PERSON_COLORS[count % PERSON_COLORS.length] })).id;
       await setPersonTeams(id!, teams, d.team_ids);
-      onSaved(person ? undefined : `Invited ${email}. We emailed them the invitation; they join this workspace when they create an account or sign in with that address.`);
+      onSaved(person ? undefined : tr('Invited {email}. We emailed them the invitation; they join this workspace when they create an account or sign in with that address.', { email }));
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
   }
   async function remove() {
@@ -139,32 +140,32 @@ export function PersonDialog({ person, teams, count, onClose, onSaved }: {
   }
 
   return (
-    <Modal title={person ? 'Edit person' : 'Invite a person'} onClose={onClose} foot={<>
-      {person && !self && <button className="btn danger ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" />Remove</button>}
+    <Modal title={person ? tr('Edit person') : tr('Invite a person')} onClose={onClose} foot={<>
+      {person && !self && <button className="btn danger ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" />{tr('Remove')}</button>}
       {err && <span className="err">{err}</span>}<span className="grow" />
-      <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : person ? 'Save' : <><Icon name="plus" />Invite</>}</button></>}>
-      {!person && <div className="hint">The person joins this workspace with the access level you choose as soon as they sign in to Goose with this email address. We email them the invitation when you click Invite.</div>}
-      <div className="row2"><div><label className="lbl" htmlFor="pe-email">Email</label>
-        <input id="pe-email" type="email" className="field-in" style={{ width: '100%' }} value={d.email} disabled={!!person} placeholder="name@company.com" autoFocus={!person}
+      <button className="btn" onClick={onClose}>{tr('Cancel')}</button>
+      <button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? tr('Saving…') : person ? tr('Save') : <><Icon name="plus" />{tr('Invite')}</>}</button></>}>
+      {!person && <div className="hint">{tr('The person joins this workspace with the access level you choose as soon as they sign in to Goose with this email address. We email them the invitation when you click Invite.')}</div>}
+      <div className="row2"><div><label className="lbl" htmlFor="pe-email">{tr('Email')}</label>
+        <input id="pe-email" type="email" className="field-in" style={{ width: '100%' }} value={d.email} disabled={!!person} placeholder={tr('name@company.com')} autoFocus={!person}
           onChange={e => set({ email: e.target.value })} /></div><div /></div>
       <div className="row2">
-        <div><label className="lbl" htmlFor="pe-name">Name</label><input id="pe-name" className="field-in" style={{ width: '100%' }} value={d.display_name} placeholder="First and last name"
+        <div><label className="lbl" htmlFor="pe-name">{tr('Name')}</label><input id="pe-name" className="field-in" style={{ width: '100%' }} value={d.display_name} placeholder={tr('First and last name')}
           onChange={e => set({ display_name: e.target.value })} /></div>
-        <div><label className="lbl" htmlFor="pe-title">Job title</label><input id="pe-title" className="field-in" style={{ width: '100%' }} value={d.title} placeholder="e.g. Reservoir Engineer"
+        <div><label className="lbl" htmlFor="pe-title">{tr('Job title')}</label><input id="pe-title" className="field-in" style={{ width: '100%' }} value={d.title} placeholder={tr('e.g. Reservoir Engineer')}
           onChange={e => set({ title: e.target.value })} /></div></div>
-      <div><span className="lbl">Access level</span><div className="kindpick">
+      <div><span className="lbl">{tr('Access level')}</span><div className="kindpick">
         {(Object.keys(ACCESS_LABEL) as Access[]).map(a => (
           <label key={a} className={d.access === a ? 'on' : ''}><input type="radio" name="pe-acc" checked={d.access === a} disabled={self} onChange={() => set({ access: a })} />
             <span><b>{ACCESS_LABEL[a]}</b>{ACCESS_DESC[a]}</span></label>))}</div>
-        {self && <div className="hint" style={{ marginTop: 4 }}>Your own access level cannot be changed here.</div>}</div>
-      <div><span className="lbl">Teams</span><div className="pplpick">
+        {self && <div className="hint" style={{ marginTop: 4 }}>{tr('Your own access level cannot be changed here.')}</div>}</div>
+      <div><span className="lbl">{tr('Teams')}</span><div className="pplpick">
         {teams.map(t => <button key={t.id} type="button" className={`pp ${d.team_ids.includes(t.id) ? 'on' : ''}`} aria-pressed={d.team_ids.includes(t.id)}
           onClick={() => set({ team_ids: d.team_ids.includes(t.id) ? d.team_ids.filter(x => x !== t.id) : [...d.team_ids, t.id] })}>
           <i className="dot" style={{ ['--c' as string]: t.color }} />{t.name}</button>)}
-        {teams.length === 0 && <span className="hint">No teams yet. Create one with New team.</span>}</div></div>
-      {confirmDel && person && <div className="confirm">Remove {person.display_name}? Their tasks become unassigned and the projects they own pass to you.<span style={{ flex: 1 }} />
-        <button className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button>
-        <button className="btn sm danger" disabled={busy} onClick={() => void remove()}>Remove person</button></div>}
+        {teams.length === 0 && <span className="hint">{tr('No teams yet. Create one with New team.')}</span>}</div></div>
+      {confirmDel && person && <div className="confirm">{tr('Remove {name}? Their tasks become unassigned and the projects they own pass to you.', { name: person.display_name })}<span style={{ flex: 1 }} />
+        <button className="btn sm" onClick={() => setConfirmDel(false)}>{tr('Keep')}</button>
+        <button className="btn sm danger" disabled={busy} onClick={() => void remove()}>{tr('Remove person')}</button></div>}
     </Modal>);
 }

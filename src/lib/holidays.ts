@@ -5,6 +5,7 @@
  */
 import { db } from './supabase';
 import { COUNTRIES, type RuleDay } from './holidayRules';
+import { t, tl } from './i18n';
 
 export interface HolidayCalendar { id: string; workspace_id: string; name: string; color: string }
 export interface Holiday { id: string; workspace_id: string; calendar_id: string; day: string; end_day: string | null; name: string }
@@ -108,7 +109,14 @@ export const PRESETS: Preset[] = [
     2027: [['2027-05-15', 'San Isidro Labrador'], ['2027-11-09', 'Nuestra Señora de la Almudena']],
   }) },
   ...COUNTRIES,
-];
+].map(p => tl({ ...p, days: (y: number) => p.days(y).map(d => ({ ...d, name: holidayName(d.name) })) }, 'label'));
+
+/** A holiday's name in the chosen language, with its "(expected)", "(substitute)" or "(observed)" note. Spanish names stay as they are. */
+function holidayName(name: string) {
+  const m = name.match(/^(.*?)((?: \((?:expected|substitute|observed)\))*)$/);
+  const base = m ? m[1] : name, notes = m ? m[2].match(/\((\w+)\)/g) ?? [] : [];
+  return [t(base), ...notes.map(n => `(${t(n.slice(1, -1))})`)].join(' ');
+}
 /** The calendar name a preset suggests: "Germany (nationwide)" → "Germany". */
 export const presetName = (p: Preset) => p.label.replace(/ \(.*\)$/, '');
 

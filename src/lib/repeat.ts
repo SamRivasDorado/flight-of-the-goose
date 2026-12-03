@@ -1,3 +1,4 @@
+import { lang, loc, t } from './i18n';
 /**
  * Recurring tasks. A repeating task carries a rule; when it is completed, the next one is created
  * (by the database, so it works however the task is completed) with the next due date, the same
@@ -64,36 +65,41 @@ export function nextDue(r: Repeat, due: string | null, doneOn: string): string |
   return r.until && out > r.until ? null : out;
 }
 
-const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const ord = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+/** Weekday names in the chosen language (1 = Monday; 5 Jan 2026 was a Monday). */
+const dowName = (i: number, long = false) => new Date(2026, 0, 4 + i).toLocaleDateString(loc(), { weekday: long ? 'long' : 'short' }).replace('.', '');
+/** 15th in English; plain 15 in Spanish ("el día 15"). */
+const ord = (n: number) => lang() === 'es' ? String(n) : `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+const EVERY: Record<'day' | 'week' | 'month' | 'year', [string, string]> = {
+  day: ['Every day', 'Every {n} days'], week: ['Every week', 'Every {n} weeks'], month: ['Every month', 'Every {n} months'], year: ['Every year', 'Every {n} years'],
+};
 
 /** "Every week on Mon, Thu", "Every 2 months on the 15th", "Every day, counted from when it is done". */
 export function describe(r: Repeat, due?: string | null): string {
-  const n = Math.max(1, r.every || 1), each = (one: string, many: string) => (n === 1 ? `Every ${one}` : `Every ${n} ${many}`);
+  const n = Math.max(1, r.every || 1), each = (u: keyof typeof EVERY) => (n === 1 ? t(EVERY[u][0]) : t(EVERY[u][1], { n }));
   let s: string;
   switch (r.unit) {
-    case 'day': s = each('day', 'days'); break;
-    case 'weekday': s = 'Every weekday (Mon–Fri)'; break;
-    case 'week': s = each('week', 'weeks') + (r.days?.length ? ` on ${[...r.days].sort((a, b) => a - b).map(x => DOW[x - 1]).join(', ')}` : ''); break;
-    case 'month': { const dom = r.dom ?? (due ? day(due).getDate() : null); s = each('month', 'months') + (dom ? ` on the ${ord(dom)}` : ''); break; }
-    case 'year': s = each('year', 'years') + (due ? ` on ${day(due).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''); break;
+    case 'day': s = each('day'); break;
+    case 'weekday': s = t('Every weekday (Mon–Fri)'); break;
+    case 'week': s = r.days?.length ? t('{every} on {days}', { every: each('week'), days: [...r.days].sort((a, b) => a - b).map(x => dowName(x)).join(', ') }) : each('week'); break;
+    case 'month': { const dom = r.dom ?? (due ? day(due).getDate() : null); s = dom ? t('{every} on the {nth}', { every: each('month'), nth: ord(dom) }) : each('month'); break; }
+    case 'year': s = due ? t('{every} on {date}', { every: each('year'), date: day(due).toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }) : each('year'); break;
   }
-  if (r.from === 'done') s += ', counted from when it is done';
-  if (r.until) s += `, until ${day(r.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  if (r.left != null) s += r.left <= 1 ? ', this is the last one' : `, this one and ${r.left - 1} more`;
+  if (r.from === 'done') s += t(', counted from when it is done');
+  if (r.until) s += t(', until {date}', { date: day(r.until).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) });
+  if (r.left != null) s += r.left <= 1 ? t(', this is the last one') : t(', this one and {n} more', { n: r.left - 1 });
   return s;
 }
 
 /** The quick choices in the Repeat menu, made to fit the task's due date (or today). */
 export function presets(due: string | null): [string, string, Repeat][] {
-  const d = day(due ?? iso(new Date())), dow = isoDow(d);
+  const d = day(due ?? iso(new Date())), dow = isoDow(d), wd = dowName(dow, true);
   return [
-    ['daily', 'Every day', { unit: 'day', every: 1, from: 'due' }],
-    ['weekdays', 'Every weekday (Mon–Fri)', { unit: 'weekday', every: 1, from: 'due' }],
-    ['weekly', `Every week on ${DOW[dow - 1]}`, { unit: 'week', every: 1, days: [dow], from: 'due' }],
-    ['biweekly', `Every 2 weeks on ${DOW[dow - 1]}`, { unit: 'week', every: 2, days: [dow], from: 'due' }],
-    ['monthly', `Every month on the ${ord(d.getDate())}`, { unit: 'month', every: 1, dom: d.getDate(), from: 'due' }],
-    ['yearly', `Every year on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, { unit: 'year', every: 1, from: 'due' }],
+    ['daily', t('Every day'), { unit: 'day', every: 1, from: 'due' }],
+    ['weekdays', t('Every weekday (Mon–Fri)'), { unit: 'weekday', every: 1, from: 'due' }],
+    ['weekly', t('Every week on {day}', { day: wd }), { unit: 'week', every: 1, days: [dow], from: 'due' }],
+    ['biweekly', t('Every 2 weeks on {day}', { day: wd }), { unit: 'week', every: 2, days: [dow], from: 'due' }],
+    ['monthly', t('Every month on the {nth}', { nth: ord(d.getDate()) }), { unit: 'month', every: 1, dom: d.getDate(), from: 'due' }],
+    ['yearly', t('Every year on {date}', { date: d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }), { unit: 'year', every: 1, from: 'due' }],
   ];
 }
 

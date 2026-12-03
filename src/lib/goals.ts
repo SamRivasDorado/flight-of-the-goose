@@ -1,3 +1,4 @@
+import { t, tn } from './i18n';
 import { fmtDate } from './projects';
 import { GOAL_STATUSES, type Goal, type Task } from './types';
 
@@ -18,18 +19,18 @@ export function goalProgress(g: Goal, goals: Goal[], tasks: Task[]): number {
 
 /** Where the progress number comes from, in words. */
 export function progressSource(g: Goal, goals: Goal[], tasks: Task[]): string {
-  if (g.status === 'achieved') return 'marked achieved';
+  if (g.status === 'achieved') return t('marked achieved');
   const ts = goalTasks(g, tasks);
   if (ts.length) {
     const d = ts.filter(t => t.goal_id === g.id).length;
-    return d === ts.length ? `from ${d} directly linked task${d > 1 ? 's' : ''}` : d ? `from linked project tasks and ${d} direct task${d > 1 ? 's' : ''}` : 'from linked project tasks';
+    return d === ts.length ? tn(d, 'from {n} directly linked task', 'from {n} directly linked tasks') : d ? tn(d, 'from linked project tasks and {n} direct task', 'from linked project tasks and {n} direct tasks') : t('from linked project tasks');
   }
-  if (goals.some(k => k.parent_id === g.id)) return 'average of sub-goals';
-  return 'set manually';
+  if (goals.some(k => k.parent_id === g.id)) return t('average of sub-goals');
+  return t('set manually');
 }
 
 export const goalRange = (g: Goal) =>
-  `${fmtDate(g.start_date, { month: 'short', year: 'numeric' })} – ${g.end_date ? fmtDate(g.end_date, { month: 'short', year: 'numeric' }) : 'open-ended'}`;
+  `${fmtDate(g.start_date, { month: 'short', year: 'numeric' })} – ${g.end_date ? fmtDate(g.end_date, { month: 'short', year: 'numeric' }) : t('open-ended')}`;
 
 /** The calendar years a goal spans (open-ended goals run to next year), for the year tabs. */
 export function goalYears(g: Goal): string[] {

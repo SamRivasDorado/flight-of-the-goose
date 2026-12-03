@@ -3,7 +3,7 @@ import { goalProgress, goalRange, goalStatus, goalTasks } from '../lib/goals';
 import { fmtDate } from '../lib/projects';
 import { todayISO } from '../lib/data';
 import { firstName } from '../lib/format';
-import { legProgress, plural, stopsOf, type Stop } from '../lib/legs';
+import { legProgress, stopsOf, type Stop } from '../lib/legs';
 import type { Goal, HelpOffer, Member, Project, Task } from '../lib/types';
 import { HelpPanel as OfferPanel } from './OfferHelp';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { Avatar, Icon } from './Logo';
 import { Scene, iconOf, sceneOf, weatherOf } from './Scene';
 import { GoalTag } from './GoalTag';
 import { colorOf } from '../lib/goaltag';
+import { t as tr, tn } from '../lib/i18n';
 
 /** A goose in flight, drawn from the shared markup (static, no user content). */
 export function Goose({ delay = 0, still = false }: { delay?: number; still?: boolean }) {
@@ -106,24 +107,24 @@ export function Journey({ g, goals, tasks, projects, people, solo, onEdit, showL
   const behind = elapsed != null && pg < elapsed - 8, ahead = elapsed != null && pg > elapsed + 8;
   const late = order.filter(r => r.late);
   const verdict = lp ? (firstLeg
-      ? <><b>First leg: setting the pace.</b> {plural(lp.done, 'task')} done this quarter; next quarter is measured against it.</>
-      : pg >= 100 ? <><b>Last quarter's pace reached</b> ({plural(lp.done, 'task')} of {lp.target}). Anything more is extra.</>
-      : behind ? <><b>Slower than last quarter</b> so far: {lp.done} of {plural(lp.target!, 'task')}, and the flock is short of the dashed line.</>
-      : ahead ? <><b>Faster than last quarter</b> so far: {lp.done} of {plural(lp.target!, 'task')} already.</>
-      : <><b>Same pace as last quarter:</b> {lp.done} of {plural(lp.target!, 'task')}.</>)
-    : pg >= 100 ? <><b>Arrived.</b> The goal is reached.</>
-    : behind ? <><b>Behind the calendar.</b> The flock is short of the dashed line, where it should be by now.</>
-    : ahead ? <><b>Ahead of the calendar.</b> The flock has flown past the dashed line.</>
-    : elapsed === 0 ? <><b>Not started yet</b> by the calendar.</>
-    : <><b>On pace</b> with the calendar.</>;
+      ? <><b>{tr('First leg: setting the pace.')}</b> {tn(lp.done, '{n} task done this quarter; next quarter is measured against it.', '{n} tasks done this quarter; next quarter is measured against it.')}</>
+      : pg >= 100 ? <><b>{tr('Last quarter’s pace reached')}</b> {tr('({done} of {target} tasks). Anything more is extra.', { done: lp.done, target: lp.target! })}</>
+      : behind ? <><b>{tr('Slower than last quarter')}</b> {tr('so far: {done} of {target} tasks, and the flock is short of the dashed line.', { done: lp.done, target: lp.target! })}</>
+      : ahead ? <><b>{tr('Faster than last quarter')}</b> {tr('so far: {done} of {target} tasks already.', { done: lp.done, target: lp.target! })}</>
+      : <><b>{tr('Same pace as last quarter:')}</b> {tr('{done} of {target} tasks.', { done: lp.done, target: lp.target! })}</>)
+    : pg >= 100 ? <><b>{tr('Arrived.')}</b> {tr('The goal is reached.')}</>
+    : behind ? <><b>{tr('Behind the calendar.')}</b> {tr('The flock is short of the dashed line, where it should be by now.')}</>
+    : ahead ? <><b>{tr('Ahead of the calendar.')}</b> {tr('The flock has flown past the dashed line.')}</>
+    : elapsed === 0 ? <><b>{tr('Not started yet')}</b> {tr('by the calendar.')}</>
+    : <><b>{tr('On pace')}</b> {tr('with the calendar.')}</>;
 
   return (
     <article className="jlane" style={{ ['--gc' as string]: gc }}>
       <div className="jhead">
         <GoalIcon g={g} goals={goals} />
         <h3>{onEdit ? <button onClick={() => onEdit(g)}>{g.title}</button> : g.title}</h3><GoalTag g={g} goals={goals} />
-        <span className="pill" style={{ ['--c' as string]: st.color }} title={g.status_auto === false ? 'Status set by hand' : `Status set automatically: ${g.auto_why ?? 'from progress against the calendar'}`}>{st.label}</span><span className="tag">{goalRange(g)}</span>
-        <span className="grow" />{lp && <span className="tag">{lp.leg.label} leg</span>}<span className="mono muted">{firstLeg ? '–' : `${pg}%`}</span></div>
+        <span className="pill" style={{ ['--c' as string]: st.color }} title={g.status_auto === false ? tr('Status set by hand') : tr('Status set automatically: {why}', { why: g.auto_why ?? tr('from progress against the calendar') })}>{st.label}</span><span className="tag">{goalRange(g)}</span>
+        <span className="grow" />{lp && <span className="tag">{tr('{leg} leg', { leg: lp.leg.label })}</span>}<span className="mono muted">{firstLeg ? '–' : `${pg}%`}</span></div>
       <div className="jmap">
         <Scene scene={sceneOf(g, goals)} weather={weatherOf(g.status)} />
         <svg className="land" viewBox="0 0 1000 190" preserveAspectRatio="none" aria-hidden="true">
@@ -139,15 +140,17 @@ export function Journey({ g, goals, tasks, projects, people, solo, onEdit, showL
           <svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true"><path d="M8 4 V42" stroke="var(--fg)" strokeWidth="2.4" strokeLinecap="round" />
             <path d="M9 5 C 16 2, 22 9, 31 6 V 20 C 22 23, 16 16, 9 19 Z" fill={gc} stroke="var(--fg)" strokeWidth="1.6" strokeLinejoin="round" />
             {pg >= 100 && <path d="M14 12 l4 4 l7 -8" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />}</svg>
-          <span title={lp ? fmtDate(lp.leg.end, { day: 'numeric', month: 'long', year: 'numeric' }) : undefined}>{lp ? `End of ${lp.leg.short}` : g.end_date ? fmtDate(g.end_date, { month: 'short', year: 'numeric' }) : 'Done'}</span></div>
+          <span title={lp ? fmtDate(lp.leg.end, { day: 'numeric', month: 'long', year: 'numeric' }) : undefined}>{lp ? tr('End of {leg}', { leg: lp.leg.short }) : g.end_date ? fmtDate(g.end_date, { month: 'short', year: 'numeric' }) : tr('Done|goal')}</span></div>
         {elapsed != null && elapsed > 0 && elapsed < 100 && pg < 100 &&
-          <div className="jtoday" style={{ left: `${at(elapsed / 100)[0] / 10}%` }}><span>{lp ? 'Last quarter\'s pace, today' : 'Today, by the calendar'}</span></div>}
+          <div className="jtoday" style={{ left: `${at(elapsed / 100)[0] / 10}%` }}><span>{lp ? tr('Last quarter’s pace, today') : tr('Today, by the calendar')}</span></div>}
         <div className="jflock" style={{ left: `max(${fx / 10}%, ${arms * 34 + 50}px)`, top: fy - 22 - (pg >= 100 ? 16 : 0) }}>
           {(shown.length ? shown : [null]).map((r, i) => {
             const k = Math.ceil(i / 2), side = i === 0 ? 0 : (i % 2 ? -1 : 1), lag = r?.late ? 16 : 0;
-            const tip = !r ? g.title : solo ? `${r.done ? `${r.done} task${r.done > 1 ? 's' : ''} done this week` : 'Nothing finished this week'}${r.late ? `, ${r.late} overdue` : ''}`
-              : `${r.x.display_name}: ${r.done ? `${r.done} task${r.done > 1 ? 's' : ''} done this week` : 'nothing finished this week'}${r.late ? `, ${r.late} overdue` : ''}${r === lead ? ' · leading the flock' : ''}`
-                + (r.helpers.length ? ` · ${r.helpers.map(h => `${h.m?.display_name ?? 'someone'} ${h.accepted ? 'helping' : 'offered help'}`).join(', ')}` : r.late ? ' · click to offer help' : '');
+            const week = (r: { done: number }) => r.done ? tn(r.done, '{n} task done this week', '{n} tasks done this week') : tr('nothing finished this week');
+            const helpers = (r: { helpers: { m?: Member | null; accepted: boolean }[] }) => r.helpers.map(h => tr(h.accepted ? '{name} helping' : '{name} offered help', { name: h.m?.display_name ?? tr('someone') })).join(', ');
+            const tip = !r ? g.title : solo ? `${week(r)}${r.late ? `, ${tr('{n} overdue', { n: r.late })}` : ''}`
+              : `${r.x.display_name}: ${week(r)}${r.late ? `, ${tr('{n} overdue', { n: r.late })}` : ''}${r === lead ? ` · ${tr('leading the flock')}` : ''}`
+                + (r.helpers.length ? ` · ${helpers(r)}` : r.late ? ` · ${tr('click to offer help')}` : '');
             const helped = !!r && r.helpers.some(h => h.accepted);
             const bird = <>
               <div className="bob" style={{ animationDelay: `-${(i * 0.37 % 1.6).toFixed(2)}s` }}><Goose delay={-(i * 0.13 % 0.6)} /></div>
@@ -169,9 +172,9 @@ export function Journey({ g, goals, tasks, projects, people, solo, onEdit, showL
       </div>
       <div className="jsay">
         <span>{verdict}</span>
-        {!solo && (lead ? <span>{firstName(lead.x.display_name)} leads this week ({lead.done} done).</span> : order.length ? <span>No tasks finished this week yet.</span> : null)}
-        {!solo && late.length > 0 && <span>Trailing: {late.map(r => `${firstName(r.x.display_name)} (${r.late} overdue${r.helpers.length ? `, ${r.helpers.map(h => `${firstName(h.m?.display_name ?? 'someone')} ${h.accepted ? 'helping' : 'offered help'}`).join(', ')}` : ''})`).join(', ')}. <button className="linkbtn inline" onClick={() => setHelpFor(late[0].x.id)}>Offer help</button></span>}
-        {solo && late.length > 0 && <span>{late[0].late} overdue task{late[0].late > 1 ? 's' : ''} on this goal.</span>}
+        {!solo && (lead ? <span>{tr('{name} leads this week ({n} done).', { name: firstName(lead.x.display_name), n: lead.done })}</span> : order.length ? <span>{tr('No tasks finished this week yet.')}</span> : null)}
+        {!solo && late.length > 0 && <span>{tr('Trailing:')} {late.map(r => `${firstName(r.x.display_name)} (${tr('{n} overdue', { n: r.late })}${r.helpers.length ? `, ${r.helpers.map(h => tr(h.accepted ? '{name} helping' : '{name} offered help', { name: firstName(h.m?.display_name ?? tr('someone')) })).join(', ')}` : ''})`).join(', ')}. <button className="linkbtn inline" onClick={() => setHelpFor(late[0].x.id)}>{tr('Offer help')}</button></span>}
+        {solo && late.length > 0 && <span>{tn(late[0].late, '{n} overdue task on this goal.', '{n} overdue tasks on this goal.')}</span>}
       </div>
       {helpFor && !solo && (() => { const r = rows.find(x => x.x.id === helpFor); return r && (
         <OfferPanel person={r.x} tasks={ts.filter(t => t.assignee_member_id === r.x.id && t.status !== 'done' && !!t.due_date && t.due_date < today)}
@@ -192,12 +195,12 @@ export function Stops({ stops, compact = false, flags = true }: { stops: Stop[];
   const max = Math.max(1, ...shown.map(s => s.tasks));
   const H = compact ? 34 : 56;
   const h = (n: number) => Math.round(n / max * H);
-  const tip = (s: Stop) => `${s.leg.label}${s.current ? ' so far' : ''}: ${plural(s.tasks, 'task')} and ${plural(s.projects, 'project')} finished`;
+  const tip = (s: Stop) => `${s.leg.label}${s.current ? ` ${tr('so far')}` : ''}: ${tr('{tasks} and {projects} finished', { tasks: tn(s.tasks, '{n} task', '{n} tasks'), projects: tn(s.projects, '{n} project', '{n} projects') })}`;
   return (
-    <div className={`flog ${compact ? 'compact' : ''}`} role="img" aria-label={`Finished per quarter: ${shown.map(tip).join('; ')}`}>
-      <div className="flogh"><span className="stopslbl">{compact ? 'Per quarter' : 'Flight log'}</span>
-        {older > 0 && <span className="muted">{older} earlier quarter{older > 1 ? 's' : ''} not shown</span>}
-        <span className="grow" /><span className="flogkey"><i className="kb" />tasks done{flags && <><FlagMini />project completed</>}</span></div>
+    <div className={`flog ${compact ? 'compact' : ''}`} role="img" aria-label={`${tr('Finished per quarter:')} ${shown.map(tip).join('; ')}`}>
+      <div className="flogh"><span className="stopslbl">{compact ? tr('Per quarter') : tr('Flight log')}</span>
+        {older > 0 && <span className="muted">{tn(older, '{n} earlier quarter not shown', '{n} earlier quarters not shown')}</span>}
+        <span className="grow" /><span className="flogkey"><i className="kb" />{tr('tasks done')}{flags && <><FlagMini />{tr('project completed')}</>}</span></div>
       <div className="flogcols" style={{ height: H + 34 }}>
         {shown.map(s => (
           <div key={s.leg.key} className={`fcol ${s.current ? 'now' : ''}`} title={tip(s)}>
@@ -206,7 +209,7 @@ export function Stops({ stops, compact = false, flags = true }: { stops: Stop[];
             <span className="fbarwrap" style={{ height: H }}>
               {s.current && prev && prev.tasks > 0 && <span className="fghost" style={{ height: h(prev.tasks) }} />}
               <span className="fcbar" style={{ height: Math.max(s.tasks ? 3 : 0, h(s.tasks)) }} /></span>
-            <span className="flbl">{s.leg.short}{s.current ? ' now' : ` ’${s.leg.key.slice(2, 4)}`}</span>
+            <span className="flbl">{s.leg.short}{s.current ? ` ${tr('now')}` : ` ’${s.leg.key.slice(2, 4)}`}</span>
           </div>))}
       </div>
     </div>);

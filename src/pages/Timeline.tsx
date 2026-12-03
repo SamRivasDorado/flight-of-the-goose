@@ -14,6 +14,7 @@ import { resolveStatuses } from '../lib/legs';
 import { projectHref } from './Projects';
 import { colorOf } from '../lib/goaltag';
 import { GoalFlag, GoalIcon } from '../components/Geese';
+import { loc, t as tr, tn } from '../lib/i18n';
 
 type Zoom = 'weeks' | 'months' | 'quarters';
 /** Pixels per day, and how many days to show before and after today (as in the prototype). */
@@ -55,7 +56,7 @@ export function Timeline() {
   }, [hidOpen]);
   const setHid = (next: string[]) => { setHidden(next); void saveMySettings(ws.member_id, { tlHidden: next }).catch(() => undefined); };
   const toggleFold = (id: string) => { const next = folded.includes(id) ? folded.filter(x => x !== id) : [...folded, id]; setFolded(next); void saveMySettings(ws.member_id, { tlFolded: next }).catch(() => undefined); };
-  const hideBtn = (k: string, name: string) => <button className="iconbtn lhide" title={`Hide “${name}” from the Timeline`} aria-label={`Hide ${name}`}
+  const hideBtn = (k: string, name: string) => <button className="iconbtn lhide" title={tr('Hide “{name}” from the Timeline', { name })} aria-label={tr('Hide {name}', { name })}
     onClick={() => setHid([...hidden, k])}><Icon name="eyeoff" /></button>;
 
   const z = ZOOM[zoom], ppd = z.ppd;
@@ -75,13 +76,13 @@ export function Timeline() {
   for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const px = x(todayISO(d)); if (px < -40) continue;
     if (!q || d.getMonth() % 3 === 0) head.push(<span key={`m${px}`} className="mlab" style={{ left: Math.max(0, px), height: q ? 38 : 20 }}>
-      {d.toLocaleDateString('en-GB', q ? { month: 'short', year: 'numeric' } : { month: 'long', ...(d.getMonth() === 0 || px < 5 ? { year: 'numeric' } : {}) })}{q ? ` · Q${d.getMonth() / 3 + 1}` : ''}</span>);
-    if (q) head.push(<span key={`q${px}`} className="wlab" style={{ left: px }}>{d.toLocaleDateString('en-GB', { month: 'short' })}</span>);
+      {d.toLocaleDateString(loc(), q ? { month: 'short', year: 'numeric' } : { month: 'long', ...(d.getMonth() === 0 || px < 5 ? { year: 'numeric' } : {}) })}{q ? ` · Q${d.getMonth() / 3 + 1}` : ''}</span>);
+    if (q) head.push(<span key={`q${px}`} className="wlab" style={{ left: px }}>{d.toLocaleDateString(loc(), { month: 'short' })}</span>);
   }
   if (!q) for (let d = new Date(start); d < end; d = addDays(d, 7)) {
     const fri = addDays(d, 4), wk = zoom === 'weeks';
-    head.push(<span key={`w${d.getTime()}`} className="wlab mon" style={{ left: x(todayISO(d)) }}>{wk ? 'Mon ' : ''}{d.getDate()}</span>,
-      <span key={`f${d.getTime()}`} className="wlab fri" style={{ left: x(todayISO(fri)) }}>{wk ? 'Fri ' : ''}{fri.getDate()}</span>);
+    head.push(<span key={`w${d.getTime()}`} className="wlab mon" style={{ left: x(todayISO(d)) }}>{wk ? `${tr('Mon')} ` : ''}{d.getDate()}</span>,
+      <span key={`f${d.getTime()}`} className="wlab fri" style={{ left: x(todayISO(fri)) }}>{wk ? `${tr('Fri')} ` : ''}{fri.getDate()}</span>);
     if (wk) shading.push(<i key={`s${d.getTime()}`} className="wkend" style={{ left: x(todayISO(addDays(d, 5))), width: 2 * ppd }} />);
   }
 
@@ -113,30 +114,30 @@ export function Timeline() {
         if (p.kind === 'fixed' && p.end_date) {
           const e = Math.min(W, x(p.end_date) + ppd);
           if (e > s) band = <div className={`band fixed ${p.status === 'closed' ? 'closed' : ''}`} style={{ ['--c' as string]: p.color, left: s, width: e - s }}>
-            {p.end_date <= endISO && <span className="cap" style={{ right: 4 }}>ends {fmtDate(p.end_date)}</span>}</div>;
+            {p.end_date <= endISO && <span className="cap" style={{ right: 4 }}>{tr('ends {date}', { date: fmtDate(p.end_date) })}</span>}</div>;
         } else {
           const solid = Math.max(0, Math.min(W, x(today)) - s);
           band = <div className={`band open ${p.status !== 'active' ? 'closed' : ''}`} style={{ ['--c' as string]: p.color, left: s, width: W - s, ['--solid' as string]: `${solid}px` }}>
-            {p.status === 'paused' && <span className="cap" style={{ left: solid + 8 }}>paused</span>}</div>;
+            {p.status === 'paused' && <span className="cap" style={{ left: solid + 8 }}>{tr('paused')}</span>}</div>;
         }
       }
       const open = ts.filter(t => t.status !== 'done').length;
-      const meta = `${p ? (p.kind === 'fixed' && p.start_date && p.end_date ? `${fmtDate(p.start_date)} – ${fmtDate(p.end_date, { day: 'numeric', month: 'short', year: '2-digit' })}` : p.status === 'active' ? 'Ongoing' : p.status === 'paused' ? 'Paused' : 'Closed') + ' · ' : ''}${open} open${undated ? ` · ${undated} undated` : ''}`;
+      const meta = `${p ? (p.kind === 'fixed' && p.start_date && p.end_date ? `${fmtDate(p.start_date)} – ${fmtDate(p.end_date, { day: 'numeric', month: 'short', year: '2-digit' })}` : p.status === 'active' ? tr('Ongoing') : p.status === 'paused' ? tr('Paused') : tr('Closed')) + ' · ' : ''}${tr('{n} open', { n: open })}${undated ? ` · ${tr('{n} undated', { n: undated })}` : ''}`;
       const k = p ? `p:${p.id}` : g ? `go:${g.id}` : 'p:none';
-      const name = p ? p.name : g ? `${g.title}: tasks without a project` : 'Tasks without project or goal';
+      const name = p ? p.name : g ? tr('{goal}: tasks without a project', { goal: g.title }) : tr('Tasks without project or goal');
       if (hidden.includes(k)) { away.push({ k, name }); return []; }
       return [
         <div key={`n${k}`} className={`lname ${p ? '' : 'lnotp'}`} style={{ height: h }}>
           <a href={p ? projectHref(p.id) : g ? '#/strategy' : '#/tasks'}>
             {p ? <ProjectIcon p={p} /> : <span className="picon" style={{ ['--c' as string]: color }}><Icon name={g ? 'target' : 'tasks'} /></span>}
-            <span>{p ? p.name : g ? 'Without a project' : group ? 'Loose tasks' : 'No project'}</span></a>
+            <span>{p ? p.name : g ? tr('Without a project') : group ? tr('Loose tasks') : tr('No project')}</span></a>
           <span className="lm">{meta}</span>{hideBtn(k, name)}</div>,
         <div key={`t${k}`} className="track" style={{ height: h, width: W }}>{shading}{band}
           {marks.map(({ t, l, lw, row }) => {
             const done = t.status === 'done';
             return <button key={t.id} className={`mk ${done ? 'done' : ''} ${!done && t.due_date! < today ? 'late' : ''}`} style={{ ['--c' as string]: color, left: l, top: 12 + row * 24, maxWidth: lw }}
-              onClick={() => ui.openTask(t.id)} title={`${t.title} · ${fmtDate(t.due_date!, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${done ? ' · done' : ''}`}>
-              <span className="dotm" />{zoom !== 'quarters' && <span className="lt">{t.title || 'Untitled task'}</span>}</button>;
+              onClick={() => ui.openTask(t.id)} title={`${t.title} · ${fmtDate(t.due_date!, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${done ? ` · ${tr('done')}` : ''}`}>
+              <span className="dotm" />{zoom !== 'quarters' && <span className="lt">{t.title || tr('Untitled task')}</span>}</button>;
           })}</div>];
     };
     const tasksOf = (p: ProjectFull) => data.tasks.filter(t => t.project_id === p.id && match(t));
@@ -161,27 +162,27 @@ export function Timeline() {
         stripes++;
         const shut = folded.includes(g.id), st = goalStatus(g.status), col = colorOf(g, data.goals);
         const openTasks = gp.reduce((n, p) => n + tasksOf(p).filter(t => t.status !== 'done').length, 0) + gt.filter(t => t.status !== 'done').length;
-        const what = [gp.length ? `${gp.length} project${gp.length === 1 ? '' : 's'}` : '', openTasks ? `${openTasks} open task${openTasks === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
+        const what = [gp.length ? tn(gp.length, '{n} project', '{n} projects') : '', openTasks ? tn(openTasks, '{n} open task', '{n} open tasks') : ''].filter(Boolean).join(', ');
         const endIn = g.end_date && g.end_date >= startISO && g.end_date <= endISO;
         lanes.push(
           <div key={`n${k}`} className="lname gstripe" style={{ height: 36 }}>
-            <button className="iconbtn gfold" aria-expanded={!shut} aria-label={shut ? `Unfold ${g.title}` : `Fold ${g.title}`} title={shut ? 'Show its projects' : 'Fold its projects away'}
+            <button className="iconbtn gfold" aria-expanded={!shut} aria-label={shut ? tr('Unfold {name}', { name: g.title }) : tr('Fold {name}', { name: g.title })} title={shut ? tr('Show its projects') : tr('Fold its projects away')}
               onClick={() => toggleFold(g.id)}><Icon name={shut ? 'right' : 'down'} /></button>
             <a href="#/strategy"><GoalIcon g={g} goals={data.goals} /><span>{g.title}</span></a>{hideBtn(k, g.title)}</div>,
           <div key={`t${k}`} className="track gstripe" style={{ height: 36, width: W, ['--c' as string]: col }}>{shading}
             <button className="gsum" style={{ left: Math.max(8, Math.min(x(today) - 150, W - 560)) }} title={`${g.title} · ${goalRange(g)}`}
               onClick={() => (canManage(ws.access) ? setGoalDlg(g) : (location.hash = '#/strategy'))}>
-              {!shut && <b>{g.title}</b>}<span className="gdot" style={{ ['--c' as string]: st.color }} />{st.label} · {g.end_date ? `ends ${fmtDate(g.end_date)}` : 'no end date'}
-              {shut && what ? <span className="muted"> · {what} folded</span> : null}</button>
-            {endIn && <span className="gend" style={{ left: x(g.end_date!) + ppd / 2 - 5 }} title={`${g.title} ends ${fmtDate(g.end_date!)}`}><GoalFlag color={col} reached={g.status === 'achieved'} small /></span>}
+              {!shut && <b>{g.title}</b>}<span className="gdot" style={{ ['--c' as string]: st.color }} />{tr(st.label)} · {g.end_date ? tr('ends {date}', { date: fmtDate(g.end_date) }) : tr('no end date')}
+              {shut && what ? <span className="muted"> · {tr('{what} folded', { what })}</span> : null}</button>
+            {endIn && <span className="gend" style={{ left: x(g.end_date!) + ppd / 2 - 5 }} title={tr('{name} ends {date}', { name: g.title, date: fmtDate(g.end_date!) })}><GoalFlag color={col} reached={g.status === 'achieved'} small /></span>}
           </div>);
         if (shut) continue;
         gp.forEach(p => lanes.push(...lane(p, tasksOf(p))));
         if (gt.length) lanes.push(...lane(null, gt, g));
       }
       const section = (key: string, label: string) => lanes.push(<div key={`sn${key}`} className="lname lsec">{label}</div>, <div key={`st${key}`} className="track lsec" style={{ width: W }}>{shading}</div>);
-      if (noGoal.length) { if (stripes) section('ng', 'Projects without a goal'); noGoal.forEach(p => lanes.push(...lane(p, tasksOf(p)))); }
-      if (free.length && looseShown) { if (stripes) section('free', 'Tasks without project or goal'); lanes.push(...lane(null, free)); }
+      if (noGoal.length) { if (stripes) section('ng', tr('Projects without a goal')); noGoal.forEach(p => lanes.push(...lane(p, tasksOf(p)))); }
+      if (free.length && looseShown) { if (stripes) section('free', tr('Tasks without project or goal')); lanes.push(...lane(null, free)); }
     } else {
       ps.forEach(p => lanes.push(...lane(p, tasksOf(p))));
       if (loose.length && looseShown) lanes.push(...lane(null, loose));
@@ -191,37 +192,37 @@ export function Timeline() {
 
   return (
     <>
-      <div className="ph"><h1>Timeline</h1><span className="sub">Every goal and project as a lane. Solid bands have an end date; hatched bands run on with no end date.</span><span className="grow" />
-        <span className="seg" role="group" aria-label="Zoom">{(Object.keys(ZOOM) as Zoom[]).map(k =>
-          <button key={k} className={zoom === k ? 'on' : ''} onClick={() => setZoom(k)}>{ZOOM[k].label}</button>)}</span>
-        <button className="btn sm" onClick={toToday}>Today</button>
+      <div className="ph"><h1>{tr('Timeline')}</h1><span className="sub">{tr('Every goal and project as a lane. Solid bands have an end date; hatched bands run on with no end date.')}</span><span className="grow" />
+        <span className="seg" role="group" aria-label={tr('Zoom')}>{(Object.keys(ZOOM) as Zoom[]).map(k =>
+          <button key={k} className={zoom === k ? 'on' : ''} onClick={() => setZoom(k)}>{tr(ZOOM[k].label)}</button>)}</span>
+        <button className="btn sm" onClick={toToday}>{tr('Today')}</button>
         {hiddenNow.length > 0 && <span className="hidwrap">
-          <button className="btn sm ghost" aria-expanded={hidOpen} onClick={() => setHidOpen(o => !o)}><Icon name="eyeoff" />{hiddenNow.length} hidden</button>
-          {hidOpen && <div className="hidpop" role="dialog" aria-label="Hidden lanes">
+          <button className="btn sm ghost" aria-expanded={hidOpen} onClick={() => setHidOpen(o => !o)}><Icon name="eyeoff" />{tr('{n} hidden', { n: hiddenNow.length })}</button>
+          {hidOpen && <div className="hidpop" role="dialog" aria-label={tr('Hidden lanes')}>
             {hiddenNow.map(h => <div key={h.k} className="hidrow"><span>{h.name}</span>
-              <button className="btn sm ghost" onClick={() => setHid(hidden.filter(x => x !== h.k))}><Icon name="eye" />Show</button></div>)}
-            <div className="hidrow"><span className="grow" /><button className="btn sm" onClick={() => { setHid(hidden.filter(x => !hiddenNow.some(h => h.k === x))); setHidOpen(false); }}>Show all</button></div>
+              <button className="btn sm ghost" onClick={() => setHid(hidden.filter(x => x !== h.k))}><Icon name="eye" />{tr('Show')}</button></div>)}
+            <div className="hidrow"><span className="grow" /><button className="btn sm" onClick={() => { setHid(hidden.filter(x => !hiddenNow.some(h => h.k === x))); setHidOpen(false); }}>{tr('Show all')}</button></div>
           </div>}</span>}
-        <label className="chk" title="Show projects under their goals"><input type="checkbox" checked={group} onChange={e => setGroup(e.target.checked)} />Group by goal</label>
-        <label className="chk"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label></div>
+        <label className="chk" title={tr('Show projects under their goals')}><input type="checkbox" checked={group} onChange={e => setGroup(e.target.checked)} />{tr('Group by goal')}</label>
+        <label className="chk"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />{tr('Show completed')}</label></div>
       {error && <div className="err">{error}</div>}
       <div className="tl-scroll" ref={scroller}>
         <div className="tl" style={{ gridTemplateColumns: `200px ${W}px`, ['--wkpx' as string]: q ? '100000px' : `${7 * ppd}px` }}>
-          <div className="corner"><span>Goals and projects</span></div>
+          <div className="corner"><span>{tr('Goals and projects')}</span></div>
           <div className="thead" style={{ width: W }}>{head}</div>
-          {data && lanes.length === 0 && <><div className="lname">Nothing here yet</div>
+          {data && lanes.length === 0 && <><div className="lname">{tr('Nothing here yet')}</div>
             <div className="track" style={{ width: W, height: 60 }}><span className="hint" style={{ position: 'absolute', left: Math.max(12, x(today) - 140), top: 20 }}>
-              Create a project or a task with a due date and it appears here.</span></div></>}
+              {tr('Create a project or a task with a due date and it appears here.')}</span></div></>}
           {lanes}
           <i className="tl-today" style={{ left: 200 + x(today) + ppd / 2 }} />
         </div>
       </div>
       <div className="legend" style={{ marginTop: 10 }}>
-        <span><i className="sw" style={{ background: 'color-mix(in srgb,var(--sage) 25%,var(--surface))', borderLeft: '2px solid var(--sage)', borderRight: '2px solid var(--sage)' }} />Fixed-term project</span>
-        <span><i className="sw" style={{ background: 'repeating-linear-gradient(135deg,color-mix(in srgb,var(--sage) 22%,var(--surface)) 0 4px,var(--surface) 4px 8px)' }} />Ongoing, no end date</span>
-        <span><i className="dot" style={{ ['--c' as string]: 'var(--surface)', border: '2.5px solid var(--sage)', width: 11, height: 11 }} /> Open task</span>
-        <span><i className="dot" style={{ ['--c' as string]: 'var(--sage)', opacity: .5, width: 11, height: 11 }} /> Done</span>
-        <span><i className="dot" style={{ ['--c' as string]: 'var(--surface)', border: '2.5px solid var(--danger)', width: 11, height: 11 }} /> Overdue</span>
+        <span><i className="sw" style={{ background: 'color-mix(in srgb,var(--sage) 25%,var(--surface))', borderLeft: '2px solid var(--sage)', borderRight: '2px solid var(--sage)' }} />{tr('Fixed-term project')}</span>
+        <span><i className="sw" style={{ background: 'repeating-linear-gradient(135deg,color-mix(in srgb,var(--sage) 22%,var(--surface)) 0 4px,var(--surface) 4px 8px)' }} />{tr('Ongoing, no end date')}</span>
+        <span><i className="dot" style={{ ['--c' as string]: 'var(--surface)', border: '2.5px solid var(--sage)', width: 11, height: 11 }} /> {tr('Open task')}</span>
+        <span><i className="dot" style={{ ['--c' as string]: 'var(--sage)', opacity: .5, width: 11, height: 11 }} /> {tr('Done')}</span>
+        <span><i className="dot" style={{ ['--c' as string]: 'var(--surface)', border: '2.5px solid var(--danger)', width: 11, height: 11 }} /> {tr('Overdue')}</span>
       </div>
       {goalDlg && <GoalDialog goal={goalDlg} goals={data?.goals ?? []} members={data?.members ?? []} projects={data?.projects ?? []}
         onClose={() => setGoalDlg(null)} onSaved={() => { setGoalDlg(null); ui.changed(); void reload(); }} />}

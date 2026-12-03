@@ -1,0 +1,55 @@
+/** Spanish for Review (incl. the written summary), Insights and the period control (see es.ts). */
+export const ES_REVIEW: Record<string, string> = {
+  // ---------- periods
+  'This week': 'Esta semana', 'Last week': 'La semana pasada', 'Last 7 days': 'Últimos 7 días', 'Last 30 days': 'Últimos 30 días', 'Last 90 days': 'Últimos 90 días',
+  'This month': 'Este mes', 'Last month': 'El mes pasado', 'This quarter': 'Este trimestre', 'Last quarter': 'El trimestre pasado',
+  'This year': 'Este año', 'Last year': 'El año pasado', 'All time': 'Todo', 'Choose dates…': 'Elegir fechas…', 'Chosen dates': 'Fechas elegidas',
+  'Previous period': 'Periodo anterior', Period: 'Periodo', 'Next period': 'Periodo siguiente', From: 'Desde', To: 'Hasta',
+
+  // ---------- Review page
+  'Not linked to a goal': 'Sin vincular a un objetivo', 'Not set': 'Sin valor', 'No date': 'Sin fecha',
+  '{n} task completed, {h} h logged.': '{n} tarea hecha, {h} h registradas.', '{n} tasks completed, {h} h logged.': '{n} tareas hechas, {h} h registradas.',
+  'By goal:': 'Por objetivo:', 'By project:': 'Por proyecto:', 'By {dimensions}:': 'Por {dimensions}:', 'By {dimensions}': 'Por {dimensions}',
+  'Paused:': 'En pausa:', '{pct}% done': '{pct} % hecho', 'Completed:': 'Hechas:', 'Open and overdue ({n}):': 'Abiertas y vencidas ({n}):', 'due {date}': 'vence el {date}',
+  'Coming up, {range}:': 'Próximamente, {range}:', 'Marked “{task}” complete': 'Marcada «{task}» como hecha', 'Done|button': 'Hecha',
+  'Next Monday': 'El lunes que viene', '+1 week': '+1 semana', 'Cleared the date of “{task}”': 'Quitada la fecha de «{task}»',
+  '{pct}% of its tasks done': '{pct} % de sus tareas hechas', '{pct}% of its tasks done when it was paused': '{pct} % de sus tareas hechas al ponerlo en pausa',
+  '+{n} points in this period': '+{n} puntos en este periodo', 'New tasks were added in this period, so the share done went down': 'Se añadieron tareas nuevas en este periodo, así que la parte hecha ha bajado',
+  'your own tasks': 'tus propias tareas', 'tasks completed': 'tareas hechas', 'hours logged on them': 'horas registradas en ellas', 'open and overdue': 'abiertas y vencidas',
+  'coming up': 'próximamente', 'notebook entries': 'entradas del cuaderno',
+  'on by default for current periods': 'activado por defecto en los periodos en curso', 'off by default for past periods': 'desactivado por defecto en los periodos pasados',
+  '{h} h logged on completed tasks': '{h} h registradas en tareas hechas', 'no hours logged, so counting tasks': 'sin horas registradas, así que se cuentan tareas',
+  Progress: 'Progreso', Gain: 'Avance', 'Done|count': 'Hechas', 'Tasks without a project': 'Tareas sin proyecto', 'No goals or active projects yet.': 'Aún no hay objetivos ni proyectos activos.',
+  'Time by': 'Tiempo por', 'Nothing completed in this period.': 'No se ha terminado nada en este periodo.', Slipped: 'Se han pasado de fecha',
+  '{n} open and overdue': '{n} abiertas y vencidas', 'Nothing overdue.': 'Nada vencido.', 'Coming up': 'Próximamente', 'Nothing scheduled in this window.': 'No hay nada previsto en este intervalo.',
+  'Done|panel': 'Hechas', '{n} in this period': '{n} en este periodo', 'Add time': 'Añadir tiempo', 'Show the latest 5': 'Mostrar las 5 últimas', 'Show all {n}': 'Mostrar las {n}',
+  'No tasks completed in this period.': 'No se ha hecho ninguna tarea en este periodo.', 'Quiet projects': 'Proyectos en calma', 'nothing happened in this period': 'no ha pasado nada en este periodo',
+  'last {date}': 'última, {date}', 'no activity yet': 'aún sin actividad', 'Every active project moved in this period.': 'Todos los proyectos activos se han movido en este periodo.', 'No active projects.': 'No hay proyectos activos.',
+  'Summary to share': 'Resumen para compartir', 'Summary style': 'Estilo del resumen', Written: 'Redactado', Copied: 'Copiado', 'Copy summary': 'Copiar resumen',
+  'Undo my changes': 'Deshacer mis cambios', 'Include coming up': 'Incluir lo próximo',
+
+  // ---------- the written summary (lib/reviewSummary.ts)
+  and: 'y', '{list} and {n} more': '{list} y {n} más', 'no tasks were completed.': 'no se hizo ninguna tarea.',
+  '{n} task completed.': '{n} tarea hecha.', '{n} tasks completed.': '{n} tareas hechas.', 'All of it went to {name}.': 'Todo fue a {name}.',
+  'Most of the time went to {name} ({h} of {total} h)': 'La mayor parte del tiempo fue a {name} ({h} de {total} h)', ', then {name} ({h} h).': ', y después a {name} ({h} h).',
+  'Most of the work was on {list}.': 'La mayor parte del trabajo fue en {list}.', 'Done: {list}.': 'Hecho: {list}.',
+  '{name} reached 100%': '{name} llegó al 100 %', '{name} moved from {from}% to {to}%': '{name} pasó del {from} % al {to} %', 'Progress: {list}.': 'Progreso: {list}.',
+  'Paused: {list}.': 'En pausa: {list}.', '{name} ({pct}% done)': '{name} ({pct} % hecho)', '1 task is overdue: {task}.': 'Hay 1 tarea vencida: {task}.',
+  '{n} tasks are overdue, including {list}.': 'Hay {n} tareas vencidas, entre ellas {list}.', 'No activity on {list}.': 'Sin actividad en {list}.',
+  'Needs attention.': 'Necesita atención.', 'Nothing needs attention: no task is overdue.': 'Nada necesita atención: no hay tareas vencidas.',
+  'Nothing is scheduled for {range}.': 'No hay nada previsto para {range}.', 'Coming up ({range}):': 'Próximamente ({range}):',
+
+  // ---------- Insights
+  'Due month': 'Mes de vencimiento', Tasks: 'Tareas', 'Open tasks': 'Tareas abiertas', 'Completed tasks': 'Tareas hechas',
+  'Hours logged': 'Horas registradas', 'Hours logged on open tasks': 'Horas registradas en tareas abiertas', 'Hours logged on completed tasks': 'Horas registradas en tareas hechas',
+  '{what} by {group}': '{what} por {group}', 'a removed dimension': 'una dimensión eliminada', 'All projects': 'Todos los proyectos', 'Deleted project': 'Proyecto eliminado',
+  'Remove chart': 'Quitar gráfico', 'See these tasks': 'Ver estas tareas', 'No hours logged on matching tasks yet.': 'Aún no hay horas registradas en las tareas que coinciden.',
+  'No matching tasks.': 'No hay tareas que coincidan.', 'no picture': 'sin imagen', 'Copy chart as a picture': 'Copiar el gráfico como imagen',
+  'Your own tasks in this period: {n}': 'Tus propias tareas en este periodo: {n}', '{n} tasks across {p} projects in this period': '{n} tareas en {p} proyectos en este periodo', 'search: {q}': 'búsqueda: {q}',
+  'Completed in the period': 'Hechas en el periodo', 'Hours logged in the period': 'Horas registradas en el periodo',
+  'Of the tasks due in this period, how many are done': 'De las tareas que vencen en este periodo, cuántas están hechas', 'Due in the period: done': 'Vencen en el periodo: hechas',
+  'Open now': 'Abiertas ahora', 'Overdue now': 'Vencidas ahora', 'New chart': 'Nuevo gráfico', 'Open only': 'Solo abiertas', 'Completed only': 'Solo hechas',
+  Measure: 'Medida', 'Number of tasks': 'Número de tareas', Chart: 'Gráfico', Doughnut: 'Anillo', Pie: 'Tarta', Bars: 'Barras',
+  'Added to your dashboard.': 'Añadido a tu panel.', 'Save to dashboard': 'Guardar en el panel', Dashboard: 'Panel',
+  'Tasks completed per week': 'Tareas hechas por semana', 'Tasks completed per month': 'Tareas hechas por mes', 'Chart removed.': 'Gráfico quitado.',
+};

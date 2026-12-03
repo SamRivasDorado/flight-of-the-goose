@@ -5,6 +5,7 @@ import { useSolo } from '../lib/solo';
 import { listInbox, listMembers, listProjects, listTasks } from '../lib/data';
 import { EMAILS_NEED_UPDATE, getEmailPrefs, renderEmail, saveEmailPrefs, sendTestEmail, type EmailItem, type EmailPrefs } from '../lib/emails';
 import { Icon } from './Logo';
+import { t } from '../lib/i18n';
 
 type Flag = 'mentions' | 'comments' | 'assigned' | 'help' | 'due';
 const CHOICES: [Flag, string, boolean][] = [   // [field, label, about other people]
@@ -47,26 +48,26 @@ export function EmailSetting({ onError }: { onError: (e: string | null) => void 
   const off = !p?.enabled;
   return (
     <div id="email-settings" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-      <span className="lbl">Emails · to {session?.user.email} <span className="muted">· all your workspaces · applies straight away</span></span>
-      {p === undefined && <span className="hint">Loading…</span>}
-      {p === null && <span className="hint">{EMAILS_NEED_UPDATE}</span>}
+      <span className="lbl">{t('Emails')} · {t('to {email}', { email: session?.user.email ?? '' })} <span className="muted">· {t('all your workspaces')} · {t('applies straight away')}</span></span>
+      {p === undefined && <span className="hint">{t('Loading…')}</span>}
+      {p === null && <span className="hint">{t(EMAILS_NEED_UPDATE)}</span>}
       {p && <>
         <label className="chk" style={{ color: 'var(--fg)', fontSize: 14 }}>
           <input type="checkbox" checked={p.enabled} disabled={busy} onChange={e => void change({ enabled: e.target.checked })} />
-          Email me about my work in Goose</label>
+          {t('Email me about my work in Goose')}</label>
         <div className="emailopts" aria-disabled={off}>
           {CHOICES.filter(c => !(solo && c[2])).map(([k, label]) =>
-            <label key={k} className="chk"><input type="checkbox" checked={p[k]} disabled={busy || off} onChange={e => void change({ [k]: e.target.checked })} />{label}</label>)}
+            <label key={k} className="chk"><input type="checkbox" checked={p[k]} disabled={busy || off} onChange={e => void change({ [k]: e.target.checked })} />{t(label)}</label>)}
           <div className="kindpick" style={{ marginTop: 6 }}>
             <label className={p.timing === 'soon' ? 'on' : ''}><input type="radio" name="em-timing" checked={p.timing === 'soon'} disabled={busy || off} onChange={() => void change({ timing: 'soon' })} />
-              <span><b>As it happens</b>Within a few minutes, grouped into one email.</span></label>
+              <span><b>{t('As it happens')}</b>{t('Within a few minutes, grouped into one email.')}</span></label>
             <label className={p.timing === 'daily' ? 'on' : ''}><input type="radio" name="em-timing" checked={p.timing === 'daily'} disabled={busy || off} onChange={() => void change({ timing: 'daily' })} />
-              <span><b>Once a day</b>One email each morning with everything since the last one.</span></label>
+              <span><b>{t('Once a day')}</b>{t('One email each morning with everything since the last one.')}</span></label>
           </div>
         </div>
         <div className="row" style={{ marginTop: 8 }}>
-          <button type="button" className="btn sm" onClick={() => setExample(true)}><Icon name="mail" />See an example</button>
-          <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void test()}>Send me a test email</button>
+          <button type="button" className="btn sm" onClick={() => setExample(true)}><Icon name="mail" />{t('See an example')}</button>
+          <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void test()}>{t('Send me a test email')}</button>
         </div>
         {note && <div className="hint" style={{ marginTop: 4 }}>{note}</div>}
       </>}
@@ -74,10 +75,11 @@ export function EmailSetting({ onError }: { onError: (e: string | null) => void 
     </div>);
 }
 
-const SAMPLE: EmailItem[] = [
-  { kind: 'mention', actor: 'A colleague', title: 'Draft the client report', project: 'Client study', excerpt: '@you could you check the figures before Friday?' },
-  { kind: 'assigned', actor: 'A colleague', title: 'Update the project plan', project: 'Client study' },
-  { kind: 'due', title: 'Send the invoice', project: 'Admin' },
+/** Made-up items for the example, in the chosen language. */
+const sample = (): EmailItem[] => [
+  { kind: 'mention', actor: t('A colleague'), title: t('Draft the client report'), project: t('Client study'), excerpt: t('@you could you check the figures before Friday?') },
+  { kind: 'assigned', actor: t('A colleague'), title: t('Update the project plan'), project: t('Client study') },
+  { kind: 'due', title: t('Send the invoice'), project: t('Admin|work') },
 ];
 
 /** What your next email could look like, built from your latest notifications and tasks due tomorrow. */
@@ -111,23 +113,23 @@ function EmailExample({ prefs, onClose }: { prefs: EmailPrefs; onClose: () => vo
         items = items.filter(i => wanted(i.kind));
       } catch { items = []; }
       const real = items.length > 0;
-      const shown = real ? items : SAMPLE.filter(i => !(solo && i.kind !== 'due'));
+      const shown = real ? items : sample().filter(i => !(solo && i.kind !== 'due'));
       setMail({ ...renderEmail(shown, profile?.full_name ?? ''), real });
     })();
   }, [current, profile, prefs, solo]);
   return createPortal(
     <div className="scrim" style={{ zIndex: 80 }} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-label="Example email" style={{ width: 'min(680px,100%)' }}><h2>Example email</h2>
+      <div className="modal" role="dialog" aria-label={t('Example email')} style={{ width: 'min(680px,100%)' }}><h2>{t('Example email')}</h2>
         <div className="mbody">
-          {!mail ? <span className="hint">Putting it together…</span> : <>
+          {!mail ? <span className="hint">{t('Putting it together…')}</span> : <>
             <div className="hint">{mail.real
-              ? 'Built from your latest notifications and your tasks due tomorrow, with the emails you chose.'
-              : 'Nothing to show from your own work yet, so this uses made-up tasks.'} Sent from noreply@flightofthegoose.com.</div>
-            <div className="emailsubj"><span className="muted">Subject</span> {mail.subject}</div>
+              ? t('Built from your latest notifications and your tasks due tomorrow, with the emails you chose.')
+              : t('Nothing to show from your own work yet, so this uses made-up tasks.')} {t('Sent from {address}.', { address: 'noreply@flightofthegoose.com' })}</div>
+            <div className="emailsubj"><span className="muted">{t('Subject')}</span> {mail.subject}</div>
             <div className="emailshot" dangerouslySetInnerHTML={{ __html: mail.html }} />
           </>}
         </div>
-        <div className="mfoot"><span className="grow" /><button className="btn" onClick={onClose}>Close</button></div>
+        <div className="mfoot"><span className="grow" /><button className="btn" onClick={onClose}>{t('Close')}</button></div>
       </div>
     </div>, document.body);
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { db } from './supabase';
 import { celebrateGoal, celebrateProject, celebrateTask } from './geese';
 import type { Comment, Dim, FieldOption, HelpOffer, Goal, GoalRef, Member, Note, NoteKind, Project, ProjectFull, Subtask, Task, Team, TaskFull, TeamRef } from './types';
+import { t } from './i18n';
 
 /** Loads data for the current screen and reloads after a change. */
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
@@ -202,7 +203,7 @@ export async function updateTask(id: string, patch: Partial<Task>) {
 
 /** Friendlier wording for database errors people can run into on the Team page. */
 function friendly(msg: string) {
-  if (/workspace_members_workspace_id_email_key|duplicate key.*email/i.test(msg)) return 'Someone with that email is already in this workspace.';
+  if (/workspace_members_workspace_id_email_key|duplicate key.*email/i.test(msg)) return t('Someone with that email is already in this workspace.');
   return msg;
 }
 
@@ -488,7 +489,7 @@ export async function listHelpOffers(ws: string): Promise<HelpOffer[]> {
 export async function offerHelp(ws: string, me: string, task: Pick<Task, 'id' | 'assignee_member_id'>, message = '') {
   const { error } = await db().from('help_offers').insert({ workspace_id: ws, task_id: task.id, helper_member_id: me, helped_member_id: task.assignee_member_id, message });
   if (error) throw new Error(/help_offers/.test(error.message) && /(does not exist|schema cache|not find)/i.test(error.message)
-    ? 'Offering help needs a one-time database update first.' : /duplicate|unique/i.test(error.message) ? 'You already offered to help with this task.' : error.message);
+    ? t('Offering help needs a one-time database update first.') : /duplicate|unique/i.test(error.message) ? t('You already offered to help with this task.') : error.message);
 }
 /** The person helped answers. Accepting also makes the helper a collaborator on the task. */
 export async function answerHelp(o: HelpOffer, accept: boolean) {

@@ -3,6 +3,7 @@ import { db, landingLinkError } from '../lib/supabase';
 import { APP_NAME } from '../config';
 import { Logo } from '../components/Logo';
 import { useSession } from './session';
+import { LANGS, lang, setLang, t, tx } from '../lib/i18n';
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'link';
 const MIN_PASSWORD = 8;
@@ -19,12 +20,12 @@ const joinParams = (() => {
 
 function friendly(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes('invalid login')) return 'That email and password do not match. If you signed in before with an email link, use “Forgot password?” to choose a password.';
-  if (m.includes('email not confirmed')) return 'Please confirm your email first: open the confirmation email we sent you, then sign in.';
+  if (m.includes('invalid login')) return t('That email and password do not match. If you signed in before with an email link, use “Forgot password?” to choose a password.');
+  if (m.includes('email not confirmed')) return t('Please confirm your email first: open the confirmation email we sent you, then sign in.');
   if (m.includes('database error saving new user') || m.includes('invite-only'))
-    return 'Goose is invite-only for now. This address has not been approved yet: ask for access at flightofthegoose.com, or use the address your invitation went to.';
-  if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Please wait a few minutes and try again.';
-  if (m.includes('password should be') || m.includes('weak')) return `Choose a longer password (at least ${MIN_PASSWORD} characters).`;
+    return t('Goose is invite-only for now. This address has not been approved yet: ask for access at flightofthegoose.com, or use the address your invitation went to.');
+  if (m.includes('rate limit') || m.includes('too many')) return t('Too many attempts. Please wait a few minutes and try again.');
+  if (m.includes('password should be') || m.includes('weak')) return t('Choose a longer password (at least {n} characters).', { n: MIN_PASSWORD });
   return message;
 }
 
@@ -39,7 +40,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, hint }: {
       <div className="pwrow">
         <input id={id} className="field-in" type={show ? 'text' : 'password'} value={value} autoComplete={autoComplete}
                autoCapitalize="none" spellCheck={false} onChange={e => onChange(e.target.value)} />
-        <button type="button" className="pwshow" onClick={() => setShow(v => !v)} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button>
+        <button type="button" className="pwshow" onClick={() => setShow(v => !v)} aria-pressed={show}>{show ? t('Hide') : t('Show')}</button>
       </div>
       {hint && <div className="hint" style={{ marginTop: 4 }}>{hint}</div>}
     </div>
@@ -60,13 +61,13 @@ export function Login() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!isEmail(email)) { setError('Enter a valid email address.'); return; }
+    if (!isEmail(email)) { setError(t('Enter a valid email address.')); return; }
     const addr = email.trim();
     const auth = db().auth;
     if ((mode === 'signin' || mode === 'signup') && password.length < (mode === 'signup' ? MIN_PASSWORD : 1)) {
-      setError(mode === 'signup' ? `Choose a password of at least ${MIN_PASSWORD} characters.` : 'Enter your password.'); return;
+      setError(mode === 'signup' ? t('Choose a password of at least {n} characters.', { n: MIN_PASSWORD }) : t('Enter your password.')); return;
     }
-    if (mode === 'signup' && password !== password2) { setError('The two passwords are not the same.'); return; }
+    if (mode === 'signup' && password !== password2) { setError(t('The two passwords are not the same.')); return; }
     setBusy(true); setError(null);
     let err: string | null = null;
     if (mode === 'signin') {
@@ -86,8 +87,8 @@ export function Login() {
     if (err) setError(friendly(err));
   }
 
-  const title = { signin: 'Sign in', signup: 'Create your account', forgot: 'Reset your password', link: 'Sign in with an email link' }[mode];
-  const action = { signin: 'Sign in', signup: 'Create account', forgot: 'Email me a reset link', link: 'Email me a sign-in link' }[mode];
+  const title = t({ signin: 'Sign in', signup: 'Create your account', forgot: 'Reset your password', link: 'Sign in with an email link' }[mode]);
+  const action = t({ signin: 'Sign in', signup: 'Create account', forgot: 'Email me a reset link', link: 'Email me a sign-in link' }[mode]);
 
   return (
     <div className="auth">
@@ -96,49 +97,56 @@ export function Login() {
         {sent ? (
           <>
             <p>
-              {sent === 'confirm' && <>We sent a confirmation link to <b>{email.trim()}</b>. Open it to finish creating your account. If you already have an account with this address, sign in instead.</>}
-              {sent === 'reset' && <>If an account exists for <b>{email.trim()}</b>, we sent a link to choose a new password. Open it on this device.</>}
-              {sent === 'link' && <>We sent a sign-in link to <b>{email.trim()}</b>. Open it on this device to continue. If you have not confirmed your email address yet, the email will be the confirmation link instead; opening it signs you in just the same.</>}
+              {sent === 'confirm' && tx('We sent a confirmation link to {email}. Open it to finish creating your account. If you already have an account with this address, sign in instead.', { email: <b>{email.trim()}</b> })}
+              {sent === 'reset' && tx('If an account exists for {email}, we sent a link to choose a new password. Open it on this device.', { email: <b>{email.trim()}</b> })}
+              {sent === 'link' && tx('We sent a sign-in link to {email}. Open it on this device to continue. If you have not confirmed your email address yet, the email will be the confirmation link instead; opening it signs you in just the same.', { email: <b>{email.trim()}</b> })}
             </p>
-            <button type="button" className="btn ghost sm" onClick={() => go('signin')}>Back to sign in</button>
+            <button type="button" className="btn ghost sm" onClick={() => go('signin')}>{t('Back to sign in')}</button>
           </>
         ) : (
           <>
             <p className="muted" style={{ margin: 0 }}>
               <b style={{ color: 'var(--fg)' }}>{title}.</b>{' '}
-              {mode === 'signin' && 'If someone invited you, use the address the invitation went to.'}
-              {mode === 'signup' && 'If someone invited you, use the address the invitation went to.'}
-              {mode === 'forgot' && 'Enter your email and we will send you a link to choose a new password.'}
-              {mode === 'link' && 'We will email you a one-time link, no password needed.'}
+              {(mode === 'signin' || mode === 'signup') && t('If someone invited you, use the address the invitation went to.')}
+              {mode === 'forgot' && t('Enter your email and we will send you a link to choose a new password.')}
+              {mode === 'link' && t('We will email you a one-time link, no password needed.')}
             </p>
             <div>
-              <label className="lbl" htmlFor="email">Email</label>
+              <label className="lbl" htmlFor="email">{t('Email')}</label>
               <input id="email" className="field-in" type="email" autoComplete="email" value={email}
-                     onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
+                     onChange={e => setEmail(e.target.value)} placeholder={t('name@company.com')} />
             </div>
             {(mode === 'signin' || mode === 'signup') && (
-              <PasswordField id="password" label="Password" value={password} onChange={setPassword}
+              <PasswordField id="password" label={t('Password')} value={password} onChange={setPassword}
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                hint={mode === 'signup' ? `At least ${MIN_PASSWORD} characters.` : undefined} />
+                hint={mode === 'signup' ? t('At least {n} characters.', { n: MIN_PASSWORD }) : undefined} />
             )}
-            {mode === 'signup' && <PasswordField id="password2" label="Repeat the password" value={password2} onChange={setPassword2} autoComplete="new-password" />}
+            {mode === 'signup' && <PasswordField id="password2" label={t('Repeat the password')} value={password2} onChange={setPassword2} autoComplete="new-password" />}
             {error && <div className="err">{error}</div>}
-            <button className="btn primary" disabled={busy}>{busy ? 'Please wait…' : action}</button>
+            <button className="btn primary" disabled={busy}>{busy ? t('Please wait…') : action}</button>
             <div className="authlinks">
               {mode === 'signin' && <>
-                <button type="button" className="btn ghost sm" onClick={() => go('forgot')}>Forgot password?</button>
-                <button type="button" className="btn ghost sm" onClick={() => go('link')}>Email me a link instead</button>
-                <button type="button" className="btn ghost sm" onClick={() => go('signup')}>Create an account</button>
-                {websiteHref && <a className="btn ghost sm" href={websiteHref + '#request'}>Request access</a>}
+                <button type="button" className="btn ghost sm" onClick={() => go('forgot')}>{t('Forgot password?')}</button>
+                <button type="button" className="btn ghost sm" onClick={() => go('link')}>{t('Email me a link instead')}</button>
+                <button type="button" className="btn ghost sm" onClick={() => go('signup')}>{t('Create an account')}</button>
+                {websiteHref && <a className="btn ghost sm" href={websiteHref + '#request'}>{t('Request access')}</a>}
               </>}
-              {mode !== 'signin' && <button type="button" className="btn ghost sm" onClick={() => go('signin')}>Back to sign in</button>}
+              {mode !== 'signin' && <button type="button" className="btn ghost sm" onClick={() => go('signin')}>{t('Back to sign in')}</button>}
             </div>
           </>
         )}
-        {websiteHref && <a className="authback" href={websiteHref}>← Back to flightofthegoose.com</a>}
+        <LangSwitch />
+        {websiteHref && <a className="authback" href={websiteHref}>{t('← Back to flightofthegoose.com')}</a>}
       </form>
     </div>
   );
+}
+
+/** Español · English on the sign-in page, before anyone is signed in (kept in this browser). */
+function LangSwitch() {
+  return <div className="authlang" role="group" aria-label={t('Language')}>
+    {LANGS.map(([l, name], i) => <span key={l}>{i > 0 && ' · '}{l === lang() ? <b lang={l}>{name}</b>
+      : <button type="button" className="linkbtn" lang={l} onClick={() => setLang(l)}>{name}</button>}</span>)}</div>;
 }
 
 /** Shown after someone opens a password-reset link: choose the new password, then carry on signed in. */
@@ -151,8 +159,8 @@ export function SetNewPassword() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (pw.length < MIN_PASSWORD) { setError(`Choose a password of at least ${MIN_PASSWORD} characters.`); return; }
-    if (pw !== pw2) { setError('The two passwords are not the same.'); return; }
+    if (pw.length < MIN_PASSWORD) { setError(t('Choose a password of at least {n} characters.', { n: MIN_PASSWORD })); return; }
+    if (pw !== pw2) { setError(t('The two passwords are not the same.')); return; }
     setBusy(true); setError(null);
     const { error } = await db().auth.updateUser({ password: pw });
     setBusy(false);
@@ -163,12 +171,12 @@ export function SetNewPassword() {
     <div className="auth">
       <form className="authbox" onSubmit={submit}>
         <div className="row"><Logo variant="plain" size={52} /><h1>{APP_NAME}</h1></div>
-        <p className="muted" style={{ margin: 0 }}><b style={{ color: 'var(--fg)' }}>Choose a new password.</b> You will stay signed in afterwards.</p>
-        <PasswordField id="pw" label="New password" value={pw} onChange={setPw} autoComplete="new-password" hint={`At least ${MIN_PASSWORD} characters.`} />
-        <PasswordField id="pw2" label="Repeat it" value={pw2} onChange={setPw2} autoComplete="new-password" />
+        <p className="muted" style={{ margin: 0 }}><b style={{ color: 'var(--fg)' }}>{t('Choose a new password.')}</b> {t('You will stay signed in afterwards.')}</p>
+        <PasswordField id="pw" label={t('New password')} value={pw} onChange={setPw} autoComplete="new-password" hint={t('At least {n} characters.', { n: MIN_PASSWORD })} />
+        <PasswordField id="pw2" label={t('Repeat it')} value={pw2} onChange={setPw2} autoComplete="new-password" />
         {error && <div className="err">{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
-        <div className="authlinks"><button type="button" className="btn ghost sm" onClick={() => void signOut()}>Cancel and sign out</button></div>
+        <button className="btn primary" disabled={busy}>{busy ? t('Saving…') : t('Save password')}</button>
+        <div className="authlinks"><button type="button" className="btn ghost sm" onClick={() => void signOut()}>{t('Cancel and sign out')}</button></div>
       </form>
     </div>
   );

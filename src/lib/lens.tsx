@@ -6,6 +6,7 @@ import { goalTasks } from './goals';
 import { useLocalPref, useUI } from './ui';
 import { useSolo } from './solo';
 import type { Dim, Goal, Member, ProjectFull, Task, Team } from './types';
+import { t } from './i18n';
 
 /** The Lens: one set of filters (Person, Team, Goal, Project and each dimension) shared by every screen. */
 export type Filt = Record<string, string>;
@@ -78,7 +79,8 @@ export function LensProvider({ children }: { children: ReactNode }) {
       return { option: inh, inherited: !!inh };
     };
     const involved = (t: Pick<Task, 'id' | 'assignee_member_id'>, m: string) => t.assignee_member_id === m || !!co.get(t.id)?.has(m);
-    const teams = data?.teams ?? [], projects = data?.projects ?? [], dims = data?.dims ?? [], goals = data?.goals ?? [];
+    const teams = data?.teams ?? [], projects = data?.projects ?? [], dims = (data?.dims ?? []).map(d => d.builtin   // Goose's own Priority reads in the chosen language
+      ? { ...d, name: t(d.name), options: d.options.map(o => ({ ...o, label: t(o.label) })) } : d), goals = data?.goals ?? [];
     // Goal filter: the goal and its sub-goals, through tasks linked to them or to their projects (as progress counts them)
     const fam = filt.goal && filt.goal !== 'none' ? goals.filter(g => familyIds(filt.goal, goals).includes(g.id)) : [];
     const famProjects = new Set(fam.flatMap(g => g.project_ids));

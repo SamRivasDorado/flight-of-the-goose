@@ -12,6 +12,7 @@ import { diffDays, hrs, parseISO } from '../lib/format';
 import { Icon } from '../components/Logo';
 import { NO_PROJECT_COLOR } from '../components/ProjectChip';
 import { openDrill } from '../lib/drill';
+import { loc, t as tr, tn } from '../lib/i18n';
 
 type By = string; // 'project' | 'status' | 'month' | a dimension id
 type ChartType = 'doughnut' | 'pie' | 'bar' | 'hbar';
@@ -19,7 +20,9 @@ interface Cfg { id?: string; by: By; filter: 'all' | 'open' | 'done'; measure: '
 /** One slice or bar; ids = the tasks behind it (for the click-through to Tasks). */
 interface Datum { label: string; color: string; value: number; order?: string; ids?: string[] }
 
-const GROUPS: [By, string][] = [['goal', 'Goal'], ['project', 'Project'], ['status', 'Status'], ['month', 'Due month']];
+const GROUPS_EN: [By, string][] = [['goal', 'Goal'], ['project', 'Project'], ['status', 'Status'], ['month', 'Due month']];
+/** The groupings, named in the chosen language (read each time, since the language can change). */
+const groupsNow = (): [By, string][] => GROUPS_EN.map(([k, l]) => [k, tr(l)]);
 const DEFAULT: Cfg = { by: 'project', filter: 'all', measure: 'hours', scope: 'all', type: 'doughnut' };
 
 function aggregate(cfg: Cfg, tasks: Task[], projects: Project[], lens: ReturnType<typeof useLens>): Datum[] {
@@ -29,22 +32,22 @@ function aggregate(cfg: Cfg, tasks: Task[], projects: Project[], lens: ReturnTyp
   const m = new Map<string, Datum>();
   const add = (k: string, label: string, color: string, t: Task, order?: string) => { if (!m.has(k)) m.set(k, { label, color, value: 0, order, ids: [] }); const d = m.get(k)!; d.value += val(t); if (val(t) > 0) d.ids!.push(t.id); };
   ts.forEach(t => {
-    if (cfg.by === 'project') { const p = projects.find(x => x.id === t.project_id); add(p ? p.id : '_', p ? p.name : 'No project', p ? p.color : NO_PROJECT_COLOR, t); }
+    if (cfg.by === 'project') { const p = projects.find(x => x.id === t.project_id); add(p ? p.id : '_', p ? p.name : tr('No project'), p ? p.color : NO_PROJECT_COLOR, t); }
     // each task counts once: under its own goal, or else the first goal of its project (as in the task list)
-    else if (cfg.by === 'goal') { const g = taskGoals(t, lens.goals)[0]?.goal; add(g ? g.id : '_', g ? `${tagOf(g)} · ${g.title}` : 'No goal', g ? colorOf(g, lens.goals) : NO_PROJECT_COLOR, t); }
+    else if (cfg.by === 'goal') { const g = taskGoals(t, lens.goals)[0]?.goal; add(g ? g.id : '_', g ? `${tagOf(g)} · ${g.title}` : tr('No goal'), g ? colorOf(g, lens.goals) : NO_PROJECT_COLOR, t); }
     else if (cfg.by === 'status') { const s = STATUSES.find(x => x.id === t.status)!; add(s.id, s.label, s.color, t); }
-    else if (cfg.by !== 'month') { const d = lens.dims.find(x => x.id === cfg.by); if (!d) return; const o = d.options.find(x => x.id === lens.eff(t, d.id).option); add(o ? o.id : '_', o ? o.label : 'Not set', o ? o.color : NO_PROJECT_COLOR, t); }
-    else if (!t.due_date) add('_', 'No date', NO_PROJECT_COLOR, t, '9999');
-    else { const k = t.due_date.slice(0, 7); add(k, parseISO(`${k}-01`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }), '#6B9160', t, k); }
+    else if (cfg.by !== 'month') { const d = lens.dims.find(x => x.id === cfg.by); if (!d) return; const o = d.options.find(x => x.id === lens.eff(t, d.id).option); add(o ? o.id : '_', o ? o.label : tr('Not set'), o ? o.color : NO_PROJECT_COLOR, t); }
+    else if (!t.due_date) add('_', tr('No date'), NO_PROJECT_COLOR, t, '9999');
+    else { const k = t.due_date.slice(0, 7); add(k, parseISO(`${k}-01`).toLocaleDateString(loc(), { month: 'short', year: '2-digit' }), '#6B9160', t, k); }
   });
   const out = [...m.values()].filter(d => d.value > 0);
   out.sort(cfg.by === 'month' ? (a, b) => (a.order! < b.order! ? -1 : 1) : (a, b) => b.value - a.value);
   return out;
 }
-function title(c: Cfg, groups: [string, string][] = GROUPS) {
-  const fl = { all: '', open: 'open ', done: 'completed ' }[c.filter];
-  const what = c.measure === 'count' ? `${fl ? fl[0].toUpperCase() + fl.slice(1) : 'T'}${fl ? 'tasks' : 'asks'}` : `Hours logged${fl ? ` on ${fl}tasks` : ''}`;
-  return `${what} by ${(groups.find(g => g[0] === c.by)?.[1] ?? 'a removed dimension').toLowerCase()}`;
+function title(c: Cfg, groups: [string, string][] = groupsNow()) {
+  const what = tr(c.measure === 'count' ? { all: 'Tasks', open: 'Open tasks', done: 'Completed tasks' }[c.filter]
+    : { all: 'Hours logged', open: 'Hours logged on open tasks', done: 'Hours logged on completed tasks' }[c.filter]);
+  return tr('{what} by {group}', { what, group: (groups.find(g => g[0] === c.by)?.[1] ?? tr('a removed dimension')).toLowerCase() });
 }
 
 interface Look { fg: string; grid: string; surf: string }
@@ -90,28 +93,28 @@ function ChartBox({ data, type, label, onPick }: { data: Datum[]; type: ChartTyp
 }
 
 function ChartCard({ c, tasks, projects, onRemove, plain, when }: { c: Cfg; tasks: Task[]; projects: Project[]; onRemove?: () => void; plain?: boolean; when: string }) {
-  const lens = useLens(), groups: [string, string][] = [...GROUPS, ...lens.dims.map(d => [d.id, d.name] as [string, string])];
-  const data = aggregate(c, tasks, projects, lens), tot = data.reduce((s, d) => s + d.value, 0) || 1, unit = c.measure === 'hours' ? ' h' : '';
-  const scope = c.scope === 'all' ? 'All projects' : projects.find(p => p.id === c.scope)?.name ?? 'Deleted project';
+  const lens = useLens(), groups: [string, string][] = [...groupsNow(), ...lens.dims.map(d => [d.id, d.name] as [string, string])];
+  const data = aggregate(c, tasks, projects, lens), tot = data.reduce((s, d) => s + d.value, 0) || 1, unit = c.measure === 'hours' ? ` ${tr('h')}` : '';
+  const scope = c.scope === 'all' ? tr('All projects') : projects.find(p => p.id === c.scope)?.name ?? tr('Deleted project');
   // click a slice, bar or legend row: see exactly those tasks on the Tasks page
   const drill = (d: Datum) => { const n = d.ids?.length ?? 0;
-    openDrill({ ids: d.ids ?? [], title: `${title(c, groups)} · ${d.label}`, sub: `${scope} · ${when}`, total: `${n} task${n === 1 ? '' : 's'}${c.measure === 'hours' ? `, ${hrs(d.value)} h` : ''}` }); };
+    openDrill({ ids: d.ids ?? [], title: `${title(c, groups)} · ${d.label}`, sub: `${scope} · ${when}`, total: `${tn(n, '{n} task', '{n} tasks')}${c.measure === 'hours' ? `, ${hrs(d.value)} ${tr('h')}` : ''}` }); };
   return (
     <div className="ccard" style={plain ? { border: 0, padding: 0 } : undefined}>
       <h3><span>{title(c, groups)}</span>{data.length > 0 && <CopyChart title={title(c, groups)} sub={`${scope} · ${when}`} data={data} type={c.type} unit={unit} legend />}
-        {onRemove && <button className="iconbtn" onClick={onRemove} aria-label="Remove chart" title="Remove chart"><Icon name="x" /></button>}</h3>
+        {onRemove && <button className="iconbtn" onClick={onRemove} aria-label={tr('Remove chart')} title={tr('Remove chart')}><Icon name="x" /></button>}</h3>
       <div className="sub2">{scope} · {when}</div>
       {data.length ? <div className="cbody">
         <ChartBox data={data} type={c.type} label={title(c, groups)} onPick={i => drill(data[i])} />
-        <table className="ltab"><tbody>{data.map(d => <tr key={d.label} className="ltpick" onClick={() => drill(d)} title="See these tasks"><td><button className="ltname" onClick={e => { e.stopPropagation(); drill(d); }}><span className="sw2" style={{ ['--c' as string]: d.color }} />{d.label}</button></td>
+        <table className="ltab"><tbody>{data.map(d => <tr key={d.label} className="ltpick" onClick={() => drill(d)} title={tr('See these tasks')}><td><button className="ltname" onClick={e => { e.stopPropagation(); drill(d); }}><span className="sw2" style={{ ['--c' as string]: d.color }} />{d.label}</button></td>
           <td>{hrs(d.value)}{unit}</td><td>{Math.round(d.value / tot * 100)}%</td></tr>)}</tbody></table>
-      </div> : <div className="empty">{c.measure === 'hours' ? 'No hours logged on matching tasks yet.' : 'No matching tasks.'}</div>}
+      </div> : <div className="empty">{c.measure === 'hours' ? tr('No hours logged on matching tasks yet.') : tr('No matching tasks.')}</div>}
     </div>);
 }
 
 /** "Tasks completed per week/month" over the period. */
 function OverTime({ data, name, when }: { data: Datum[]; name: string; when: string }) {
-  const drill = (d: Datum) => { const n = d.ids?.length ?? 0; openDrill({ ids: d.ids ?? [], title: `${name} · ${d.label}`, sub: when, total: `${n} task${n === 1 ? '' : 's'}` }); };
+  const drill = (d: Datum) => { const n = d.ids?.length ?? 0; openDrill({ ids: d.ids ?? [], title: `${name} · ${d.label}`, sub: when, total: tn(n, '{n} task', '{n} tasks') }); };
   return (
     <div className="ccard">
       <h3><span>{name}</span><CopyChart title={name} sub={when} data={data} type="bar" unit="" legend={false} /></h3><div className="sub2">{when}</div>
@@ -151,7 +154,7 @@ function CopyChart({ title, sub, data, type, unit, legend }: { title: string; su
         g.textAlign = 'right'; g.fillText(`${hrs(d.value)}${unit}`, W - pad - 72, y + rowH / 2); g.fillStyle = soft; g.fillText(`${Math.round(d.value / tot * 100)}%`, W - pad, y + rowH / 2);
         y += rowH;
       }
-      return await new Promise<Blob>((ok, fail) => cv.toBlob(b => (b ? ok(b) : fail(new Error('no picture'))), 'image/png'));
+      return await new Promise<Blob>((ok, fail) => cv.toBlob(b => (b ? ok(b) : fail(new Error(tr('no picture')))), 'image/png'));
     } finally { chart.destroy(); off.remove(); }
   }
   async function copy() {
@@ -162,7 +165,7 @@ function CopyChart({ title, sub, data, type, unit, legend }: { title: string; su
     } catch { setState('fail'); }
     setTimeout(() => setState('idle'), 2500);
   }
-  const tip = state === 'done' ? 'Copied: paste it into a document, slide or email' : state === 'fail' ? 'This browser did not allow copying the picture' : 'Copy chart as a picture';
+  const tip = state === 'done' ? tr('Copied: paste it into a document, slide or email') : state === 'fail' ? tr('This browser did not allow copying the picture') : tr('Copy chart as a picture');
   return <button className={`iconbtn ${state === 'done' ? 'okc' : state === 'fail' ? 'failc' : ''}`} onClick={() => void copy()} aria-label={tip} title={tip}>
     <Icon name={state === 'done' ? 'check' : state === 'fail' ? 'x' : 'copy'} /></button>;
 }
@@ -182,7 +185,7 @@ export function Insights() {
   useEffect(() => { if (data) setDash(data.dash); }, [data]);
 
   if (error) return <div className="err">{error}</div>;
-  if (!data || !dash) return <span className="muted">Loading…</span>;
+  if (!data || !dash) return <span className="muted">{tr('Loading…')}</span>;
   const self = ws.access === 'member' || ws.access === 'guest';
   const q = ui.q.trim().toLowerCase();
   const base = data.tasks.filter(t => (!q || t.title.toLowerCase().includes(q)) && lens.task(t, self ? ws.member_id : null));
@@ -210,37 +213,37 @@ export function Insights() {
 
   return (
     <>
-      <div className="ph"><h1>Insights</h1><span className="sub">{self ? `Your own tasks: ${all.length}` : `${all.length} tasks across ${data.projects.length} projects`} in this period{q ? ` · search: ${ui.q}` : ''}</span></div>
+      <div className="ph"><h1>{tr('Insights')}</h1><span className="sub">{self ? tr('Your own tasks in this period: {n}', { n: all.length }) : tr('{n} tasks across {p} projects in this period', { n: all.length, p: data.projects.length })}{q ? ` · ${tr('search: {q}', { q: ui.q })}` : ''}</span></div>
       <PeriodPicker p={period} r={r} onChange={setPeriod} />
       <div className="kpis">
-        <div className="kpi"><div className="k">Completed in the period</div><div className="v">{doneIn.length}</div></div>
-        <div className="kpi"><div className="k">Hours logged in the period</div><div className="v">{hrs(hours)}</div></div>
-        <div className="kpi" title="Of the tasks due in this period, how many are done"><div className="k">Due in the period: done</div><div className="v">{dueIn.length ? `${Math.round(dueDone / dueIn.length * 100)}%` : '–'}</div>
-          {dueIn.length > 0 && <div className="muted" style={{ fontSize: 12 }}>{dueDone} of {dueIn.length}</div>}</div>
-        <div className="kpi"><div className="k">Open now</div><div className="v">{open.length}</div></div>
-        <div className="kpi"><div className="k">Overdue now</div><div className="v" style={{ color: overdue ? 'var(--danger)' : 'inherit' }}>{overdue}</div></div>
+        <div className="kpi"><div className="k">{tr('Completed in the period')}</div><div className="v">{doneIn.length}</div></div>
+        <div className="kpi"><div className="k">{tr('Hours logged in the period')}</div><div className="v">{hrs(hours)}</div></div>
+        <div className="kpi" title={tr('Of the tasks due in this period, how many are done')}><div className="k">{tr('Due in the period: done')}</div><div className="v">{dueIn.length ? `${Math.round(dueDone / dueIn.length * 100)}%` : '–'}</div>
+          {dueIn.length > 0 && <div className="muted" style={{ fontSize: 12 }}>{tr('{n} of {m}', { n: dueDone, m: dueIn.length })}</div>}</div>
+        <div className="kpi"><div className="k">{tr('Open now')}</div><div className="v">{open.length}</div></div>
+        <div className="kpi"><div className="k">{tr('Overdue now')}</div><div className="v" style={{ color: overdue ? 'var(--danger)' : 'inherit' }}>{overdue}</div></div>
       </div>
       <div className="insgrid">
-      <section><h2 className="sech">New chart</h2>
+      <section><h2 className="sech">{tr('New chart')}</h2>
       <div className="builder">
         <div className="ctrls">
-          <label>Group by {sel('by', [...GROUPS, ...lens.dims.map(d => [d.id, d.name] as [string, string])])}</label>
-          <label>Tasks {sel('filter', [['all', 'All tasks'], ['open', 'Open only'], ['done', 'Completed only']])}</label>
-          <label>Measure {sel('measure', [['count', 'Number of tasks'], ['hours', 'Hours logged']])}</label>
-          <label>Projects {sel('scope', [['all', 'All projects'], ...data.projects.map(p => [p.id, p.name] as [string, string])])}</label>
-          <label>Chart {sel('type', [['doughnut', 'Doughnut'], ['pie', 'Pie'], ['bar', 'Columns'], ['hbar', 'Bars']])}</label>
-          <button className="btn primary" onClick={() => void store([...dash, { ...cfg, id: crypto.randomUUID() }], 'Added to your dashboard.')}><Icon name="plus" />Save to dashboard</button>
+          <label>{tr('Group by')} {sel('by', [...groupsNow(), ...lens.dims.map(d => [d.id, d.name] as [string, string])])}</label>
+          <label>{tr('Tasks')} {sel('filter', [['all', tr('All tasks')], ['open', tr('Open only')], ['done', tr('Completed only')]])}</label>
+          <label>{tr('Measure')} {sel('measure', [['count', tr('Number of tasks')], ['hours', tr('Hours logged')]])}</label>
+          <label>{tr('Projects')} {sel('scope', [['all', tr('All projects')], ...data.projects.map(p => [p.id, p.name] as [string, string])])}</label>
+          <label>{tr('Chart')} {sel('type', [['doughnut', tr('Doughnut')], ['pie', tr('Pie')], ['bar', tr('Columns')], ['hbar', tr('Bars')]])}</label>
+          <button className="btn primary" onClick={() => void store([...dash, { ...cfg, id: crypto.randomUUID() }], tr('Added to your dashboard.'))}><Icon name="plus" />{tr('Save to dashboard')}</button>
         </div>
         <div className="preview">
           <ChartCard c={cfg} tasks={all} projects={data.projects} plain when={when} />
         </div>
       </div></section>
-      <section><h2 className="sech">Dashboard</h2>
+      <section><h2 className="sech">{tr('Dashboard')}</h2>
       {msg && <div className="note" style={{ marginBottom: 10 }}>{msg}</div>}
       <div className="dash">
-        <OverTime data={overTime} name={`Tasks completed per ${perWeek ? 'week' : 'month'}`} when={when} />
+        <OverTime data={overTime} name={perWeek ? tr('Tasks completed per week') : tr('Tasks completed per month')} when={when} />
         {dash.map((c, i) => <ChartCard key={c.id ?? i} c={c} tasks={all} projects={data.projects} when={when}
-          onRemove={() => void store(dash.filter((_, j) => j !== i), 'Chart removed.')} />)}
+          onRemove={() => void store(dash.filter((_, j) => j !== i), tr('Chart removed.'))} />)}
       </div></section>
       </div>
     </>

@@ -9,13 +9,18 @@
 import { nextDue, type Repeat } from '../lib/repeat';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { makeSeed } from './seed';
+import { toSpanish } from './seedEs';
+import { lang, onLangChange } from '../lib/i18n';
 
 type Row = Record<string, unknown>;
 type Store = { tables: Record<string, Row[]>; files: Record<string, string> };
 
 export const DEMO_UID = '00000000-0000-4000-8000-000000000001';
 export const DEMO_EMAIL = 'sam@example.com';
-const KEY = 'goose.demo.v14';
+// v15: sample data in two languages; each keeps its own copy in the browser
+const KEY = `goose.demo.v15${lang() === 'es' ? '.es' : ''}`;
+// the other language has its own sample data: open it
+onLangChange(() => location.reload());
 
 const PK: Record<string, string[]> = {
   team_members: ['team_id', 'member_id'], project_members: ['project_id', 'member_id'], project_teams: ['project_id', 'team_id'],
@@ -76,7 +81,8 @@ const ON_DELETE: Record<string, [string, string, 'cascade' | 'null'][]> = {
 let S: Store;
 function load(): Store {
   try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw) as Store; if (s?.tables) return s; } } catch { /* no storage */ }
-  return { tables: makeSeed(DEMO_UID, DEMO_EMAIL), files: {} };
+  const tables = makeSeed(DEMO_UID, DEMO_EMAIL);
+  return { tables: lang() === 'es' ? toSpanish(tables) : tables, files: {} };
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* full or blocked: keeps working in memory */ } }
 const T = (t: string) => (S.tables[t] ??= []);
@@ -282,6 +288,11 @@ function rpc(fn: string, a: Row = {}): Res {
       if (!m) return fail('You are not in that workspace.');
       Object.assign(m, { display_name: String(a.p_name ?? '').trim(), title: a.p_title ?? '', color: a.p_color ?? m.color, avatar_url: a.p_avatar_url ?? null });
       persist();
+      return { data: null, error: null };
+    }
+    case 'set_my_language': {
+      if (a.p_lang !== 'en' && a.p_lang !== 'es') return fail('Unknown language.');
+      profile.language = a.p_lang; persist();
       return { data: null, error: null };
     }
     case 'resend_invitation': return { data: null, error: null };

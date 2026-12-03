@@ -11,6 +11,7 @@ import { ProjectIcon } from './ProjectChip';
 import { canManage, type ProjectFull, type Task } from '../lib/types';
 import { PROJECT_COLORS } from '../config';
 import { Avatar, Icon, PROJECT_ICONS } from './Logo';
+import { t as tr } from '../lib/i18n';
 
 /** New project (project = null) or project settings, as in the prototype. Nothing is saved until Create project / Save. */
 export function ProjectDialog({ project, kind, count, onClose, onSaved, onDeleted }: {
@@ -62,8 +63,8 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
 
   async function save() {
     if (busy) return;   // one save at a time (a held Enter repeats)
-    if (!d.name.trim()) { setErr('Give the project a name.'); return; }
-    if (d.kind === 'fixed' && d.start_date && d.end_date && d.end_date < d.start_date) { setErr('The end date is before the start date.'); return; }
+    if (!d.name.trim()) { setErr(tr('Give the project a name.')); return; }
+    if (d.kind === 'fixed' && d.start_date && d.end_date && d.end_date < d.start_date) { setErr(tr('The end date is before the start date.')); return; }
     setBusy(true); setErr(null);
     try {
       const row = { ...d, name: d.name.trim(), end_date: d.kind === 'fixed' ? d.end_date : null };
@@ -97,76 +98,76 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
       if (v === 'paused' || v === 'closed') set({ status: v, health_manual: null });
       else set({ status: 'active', health_manual: v === 'auto' ? null : v as Verdict });
     }}>
-      <option value="auto">Automatic{now ? ` (now ${now.label.toLowerCase()})` : ''}</option>
-      {(['on_track', 'at_risk', 'off_track', 'quiet'] as const).map(k => <option key={k} value={k}>{STATUS[k].label} (set by hand)</option>)}
-      <option value="paused">Paused</option><option value="closed">Done</option></select>
-    <div className="hint" style={{ marginTop: 4 }}>{statusVal === 'auto' ? (now ? `Now: ${now.why}.` : 'Worked out from overdue work, activity and (with an end date) the calendar. See Help → Status.')
-      : statusVal === 'paused' ? 'Paused: left out of the status counts until you resume it.' : statusVal === 'closed' ? 'Done: the project is finished.'
-      : 'Set by hand: it stays as you choose until you switch back to Automatic.'}</div></>);
+      <option value="auto">{tr('Automatic')}{now ? ` (${tr('now {status}', { status: now.label.toLowerCase() })})` : ''}</option>
+      {(['on_track', 'at_risk', 'off_track', 'quiet'] as const).map(k => <option key={k} value={k}>{STATUS[k].label} {tr('(set by hand)')}</option>)}
+      <option value="paused">{tr('Paused')}</option><option value="closed">{tr('Done|goal')}</option></select>
+    <div className="hint" style={{ marginTop: 4 }}>{statusVal === 'auto' ? (now ? tr('Now: {why}.', { why: now.why }) : tr('Worked out from overdue work, activity and (with an end date) the calendar. See Help → Status.'))
+      : statusVal === 'paused' ? tr('Paused: left out of the status counts until you resume it.') : statusVal === 'closed' ? tr('Done: the project is finished.')
+      : tr('Set by hand: it stays as you choose until you switch back to Automatic.')}</div></>);
   const hint = (t: string) => <div className="hint" style={{ margin: '-2px 0 8px' }}>{t}</div>;
 
   return (
     <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-label={project ? 'Project settings' : 'New project'}>
-        <h2>{project ? 'Project settings' : 'New project'}</h2>
+      <div className="modal" role="dialog" aria-label={project ? tr('Project settings') : tr('New project')}>
+        <h2>{project ? tr('Project settings') : tr('New project')}</h2>
         <div className="mbody">
-          <div><label className="lbl" htmlFor="pm-name">Name</label>
-            <input id="pm-name" className="field-in" style={{ width: '100%' }} value={d.name} autoFocus placeholder="e.g. Client X reservoir model"
+          <div><label className="lbl" htmlFor="pm-name">{tr('Name')}</label>
+            <input id="pm-name" className="field-in" style={{ width: '100%' }} value={d.name} autoFocus placeholder={tr('e.g. Client X reservoir model')}
               onChange={e => { set({ name: e.target.value }); setErr(null); }} onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) void save(); }} /></div>
-          <div><span className="lbl">Kind</span><div className="kindpick">
+          <div><span className="lbl">{tr('Kind')}</span><div className="kindpick">
             <label className={d.kind === 'fixed' ? 'on' : ''}><input type="radio" name="pkind" checked={d.kind === 'fixed'}
               onChange={() => { const end = new Date(); end.setDate(end.getDate() + 90); set({ kind: 'fixed', end_date: d.end_date ?? todayISO(end) }); }} />
-              <span><b>Fixed term</b>Has a start and an end date. Shows % done against time elapsed.</span></label>
+              <span><b>{tr('Fixed term')}</b>{tr('Has a start and an end date. Shows % done against time elapsed.')}</span></label>
             <label className={d.kind !== 'fixed' ? 'on' : ''}><input type="radio" name="pkind" checked={d.kind !== 'fixed'} onChange={() => set({ kind: 'ongoing' })} />
-              <span><b>Ongoing</b>Support, internal work, anything without an end. Shows activity instead of % done.</span></label>
+              <span><b>{tr('Ongoing')}</b>{tr('Support, internal work, anything without an end. Shows activity instead of % done.')}</span></label>
           </div></div>
           <div className="row2">
-            <div><label className="lbl" htmlFor="pm-start">Start</label>
+            <div><label className="lbl" htmlFor="pm-start">{tr('Start')}</label>
               <input id="pm-start" type="date" className="field-in" style={{ width: '100%' }} value={d.start_date ?? ''} onChange={e => set({ start_date: e.target.value || null })} /></div>
             {d.kind === 'fixed'
-              ? <div><label className="lbl" htmlFor="pm-end">End</label>
+              ? <div><label className="lbl" htmlFor="pm-end">{tr('End')}</label>
                   <input id="pm-end" type="date" className="field-in" style={{ width: '100%' }} value={d.end_date ?? ''} onChange={e => set({ end_date: e.target.value || null })} /></div>
-              : <div><label className="lbl" htmlFor="pm-status">Status</label>{statusSel}</div>}
+              : <div><label className="lbl" htmlFor="pm-status">{tr('Status')}</label>{statusSel}</div>}
           </div>
-          {d.kind === 'fixed' && <div className="row2"><div><label className="lbl" htmlFor="pm-status">Status</label>{statusSel}</div><div /></div>}
-          {!solo && <><div className="row2"><div><label className="lbl" htmlFor="pm-owner">Owner (project manager)</label>
+          {d.kind === 'fixed' && <div className="row2"><div><label className="lbl" htmlFor="pm-status">{tr('Status')}</label>{statusSel}</div><div /></div>}
+          {!solo && <><div className="row2"><div><label className="lbl" htmlFor="pm-owner">{tr('Owner (project manager)')}</label>
             <select id="pm-owner" className="field-in" style={{ width: '100%' }} value={d.owner_member_id ?? ''} onChange={e => set({ owner_member_id: e.target.value || null })}>
               {(lists?.members ?? []).filter(m => m.access !== 'guest').map(m => <option key={m.id} value={m.id}>{m.display_name}</option>)}</select></div><div /></div>
-          <div><span className="lbl">Members</span>
-            {hint('Members see the whole project: all its tasks and its notebook. Guests can look but not change anything.')}
+          <div><span className="lbl">{tr('Members')}</span>
+            {hint(tr('Members see the whole project: all its tasks and its notebook. Guests can look but not change anything.'))}
             <div className="pplpick">
               {(lists?.members ?? []).filter(m => m.id !== d.owner_member_id).map(m => (
                 <button key={m.id} type="button" className={`pp ${d.member_ids.includes(m.id) ? 'on' : ''}`} aria-pressed={d.member_ids.includes(m.id)} onClick={() => toggle('member_ids', m.id)}>
-                  <Avatar m={m} size="sm" />{m.display_name}{m.access === 'guest' && <span className="muted"> (guest)</span>}</button>))}
-              {lists && lists.members.filter(m => m.id !== d.owner_member_id).length === 0 && <span className="hint">No one else in the workspace yet. Invite people from the Team tab.</span>}
+                  <Avatar m={m} size="sm" />{m.display_name}{m.access === 'guest' && <span className="muted"> {tr('(guest)')}</span>}</button>))}
+              {lists && lists.members.filter(m => m.id !== d.owner_member_id).length === 0 && <span className="hint">{tr('No one else in the workspace yet. Invite people from the Team tab.')}</span>}
             </div></div></>}
-          <div><span className="lbl">Part of goals <span className="muted">· optional</span></span>
-            {hint('Tick the goals this project supports. Leave all unticked if it stands on its own.')}
+          <div><span className="lbl">{tr('Part of goals')} <span className="muted">{tr('· optional')}</span></span>
+            {hint(tr('Tick the goals this project supports. Leave all unticked if it stands on its own.'))}
             <div className="pplpick">
               {(lists?.goals ?? []).filter(g => !g.parent_id).flatMap(g => [g, ...(lists?.goals ?? []).filter(k => k.parent_id === g.id)]).map(g => (
                 <button key={g.id} type="button" className={`pp ${d.goal_ids.includes(g.id) ? 'on' : ''}`} aria-pressed={d.goal_ids.includes(g.id)} onClick={() => toggle('goal_ids', g.id)}>
                   <Icon name="target" />{g.parent_id ? '↳ ' : ''}{g.title}</button>))}
-              {lists && lists.goals.length === 0 && <span className="hint">No goals yet. They will be created in Strategy.</span>}
+              {lists && lists.goals.length === 0 && <span className="hint">{tr('No goals yet. They will be created in Strategy.')}</span>}
             </div></div>
-          {!solo && <div><span className="lbl">Shared with teams</span>
-            {hint('Everyone in a team you tick becomes a member, including people who join the team later.')}
+          {!solo && <div><span className="lbl">{tr('Shared with teams')}</span>
+            {hint(tr('Everyone in a team you tick becomes a member, including people who join the team later.'))}
             <div className="pplpick">
               {(lists?.teams ?? []).map(t => (
                 <button key={t.id} type="button" className={`pp ${d.team_ids.includes(t.id) ? 'on' : ''}`} aria-pressed={d.team_ids.includes(t.id)} onClick={() => toggle('team_ids', t.id)}>
                   <i className="dot" style={{ ['--c' as string]: t.color }} />{t.name}</button>))}
-              {lists && lists.teams.length === 0 && <span className="hint">No teams yet. They will be created in the Team tab.</span>}
+              {lists && lists.teams.length === 0 && <span className="hint">{tr('No teams yet. They will be created in the Team tab.')}</span>}
             </div></div>}
-          {lens.dims.length > 0 && <div><span className="lbl">Default dimensions</span>
-            {hint('Tasks in this project inherit these values unless a task sets its own.')}
+          {lens.dims.length > 0 && <div><span className="lbl">{tr('Default dimensions')}</span>
+            {hint(tr('Tasks in this project inherit these values unless a task sets its own.'))}
             <div className="row2">{lens.dims.map(dm => (
               <div key={dm.id}><label className="hint" htmlFor={`pd-${dm.id}`} style={{ display: 'block', marginBottom: 4 }}>{dm.name}</label>
                 <select id={`pd-${dm.id}`} className="field-in" style={{ width: '100%' }} value={defs[dm.id] ?? ''} onChange={e => setDefs({ ...defs, [dm.id]: e.target.value || null })}>
                   <option value="">—</option>{dm.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></div>))}</div></div>}
-          <div><span className="lbl">Colour</span><div className="swatches">
-            {PROJECT_COLORS.map(c => <button key={c} type="button" className={`swt ${d.color === c ? 'on' : ''}`} style={{ ['--c' as string]: c }} aria-label={`Colour ${c}`} onClick={() => set({ color: c })} />)}
-            <label className="swt custom" title="Any colour" style={{ position: 'relative' }}>+<input type="color" value={d.color} onChange={e => set({ color: e.target.value })} aria-label="Pick any colour" /></label>
+          <div><span className="lbl">{tr('Colour')}</span><div className="swatches">
+            {PROJECT_COLORS.map(c => <button key={c} type="button" className={`swt ${d.color === c ? 'on' : ''}`} style={{ ['--c' as string]: c }} aria-label={tr('Colour {c}', { c })} onClick={() => set({ color: c })} />)}
+            <label className="swt custom" title={tr('Any colour')} style={{ position: 'relative' }}>+<input type="color" value={d.color} onChange={e => set({ color: e.target.value })} aria-label={tr('Pick any colour')} /></label>
           </div></div>
-          <div><span className="lbl">Symbol</span><div className="icons">
+          <div><span className="lbl">{tr('Symbol')}</span><div className="icons">
             {PROJECT_ICONS.map(n => <button key={n} type="button" className={d.icon === n ? 'on' : ''} aria-label={n} onClick={() => set({ icon: n })}
               style={d.icon === n ? { color: d.color } : undefined}><Icon name={n} /></button>)}
           </div>
@@ -174,22 +175,22 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
               <ImagePicker hasImage={hasImage} onError={setErr}
                 preview={<ProjectIcon p={{ ...d, image_fit: fit, image_path: img.cleared ? null : base?.image_path }} size="lg" src={img.blob ? img.preview : undefined} />}
                 onPick={setImg} onClear={() => setImg({ ...NO_PICK, cleared: true })}
-                extra={hasImage && <span className="seg" role="group" aria-label="How the image fits">
-                  <button type="button" className={fit === 'fit' ? 'on' : ''} onClick={() => setFit('fit')}>Show whole image</button>
-                  <button type="button" className={fit === 'fill' ? 'on' : ''} onClick={() => setFit('fill')}>Fill the square</button></span>}
-                hint={hasImage ? 'The image replaces the symbol everywhere the project appears.' : 'A logo or photo instead of a symbol: PNG, JPG, GIF, WebP, SVG and more. The whole image is kept.'} />
+                extra={hasImage && <span className="seg" role="group" aria-label={tr('How the image fits')}>
+                  <button type="button" className={fit === 'fit' ? 'on' : ''} onClick={() => setFit('fit')}>{tr('Show whole image')}</button>
+                  <button type="button" className={fit === 'fill' ? 'on' : ''} onClick={() => setFit('fill')}>{tr('Fill the square')}</button></span>}
+                hint={hasImage ? tr('The image replaces the symbol everywhere the project appears.') : tr('A logo or photo instead of a symbol: PNG, JPG, GIF, WebP, SVG and more. The whole image is kept.')} />
             </div></div>
           {confirmDel && (
-            <div className="confirm">Delete this project? Its tasks stay, without a project. Its notebook entries are deleted.<span style={{ flex: 1 }} />
-              <button className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button>
-              <button className="btn sm danger" disabled={busy} onClick={() => void remove()}>Delete project</button></div>)}
+            <div className="confirm">{tr('Delete this project? Its tasks stay, without a project. Its notebook entries are deleted.')}<span style={{ flex: 1 }} />
+              <button className="btn sm" onClick={() => setConfirmDel(false)}>{tr('Keep')}</button>
+              <button className="btn sm danger" disabled={busy} onClick={() => void remove()}>{tr('Delete project')}</button></div>)}
         </div>
         <div className="mfoot">
-          {project && canManage(ws.access) && <button className="btn danger ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" />Delete</button>}
+          {project && canManage(ws.access) && <button className="btn danger ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" />{tr('Delete')}</button>}
           {err && <span className="err">{err}</span>}
           <span className="grow" />
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : base ? 'Save' : <><Icon name="plus" />Create project</>}</button>
+          <button className="btn" onClick={onClose}>{tr('Cancel')}</button>
+          <button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? tr('Saving…') : base ? tr('Save') : <><Icon name="plus" />{tr('Create project')}</>}</button>
         </div>
       </div>
     </div>

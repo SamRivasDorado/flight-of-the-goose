@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 import type { Repeat } from './repeat';
 // Row shapes as stored in the database (supabase/migrations).
 
@@ -90,15 +91,15 @@ export interface GoalRef {
   scene?: string | null;
 }
 
-export const STATUSES: { id: Task['status']; label: string; color: string }[] = [
+export const STATUSES: { id: Task['status']; label: string; color: string }[] = ([
   { id: 'todo', label: 'To do', color: '#7C8577' },
   { id: 'doing', label: 'In progress', color: '#E9B93A' },
-  { id: 'done', label: 'Done', color: '#6B9160' },
-];
+  { id: 'done', label: 'Done|task', color: '#6B9160' },
+] as { id: Task['status']; label: string; color: string }[]).map(x => tl(x, 'label'));
 
-export const ACCESS_LABEL: Record<Access, string> = {
+export const ACCESS_LABEL: Record<Access, string> = tl({
   admin: 'Admin', manager: 'Manager', member: 'Member', guest: 'Guest',
-};
+}, 'admin', 'manager', 'member', 'guest');
 
 export const canManage = (a: Access) => a === 'admin' || a === 'manager';
 export const canEdit = (a: Access) => a !== 'guest';
@@ -111,9 +112,9 @@ export interface ProjectFull extends Project {
 }
 
 export type NoteKind = 'note' | 'meeting' | 'decision';
-export const NOTE_KINDS: { id: NoteKind; label: string }[] = [
+export const NOTE_KINDS: { id: NoteKind; label: string }[] = ([
   { id: 'note', label: 'Note' }, { id: 'meeting', label: 'Meeting' }, { id: 'decision', label: 'Decision' },
-];
+] as { id: NoteKind; label: string }[]).map(x => tl(x, 'label'));
 
 export interface Note {
   id: string;
@@ -143,21 +144,21 @@ export interface Team {
   member_ids: string[];
 }
 
-export const ACCESS_DESC: Record<Access, string> = {
+export const ACCESS_DESC: Record<Access, string> = tl({
   admin: 'Everything, including inviting people and managing teams',
   manager: 'Sees everything, creates goals and projects, and reviews anyone’s work',
   member: 'Works on tasks in their projects; their review covers only their own tasks',
   guest: 'Read-only, for example a client',
-};
+}, 'admin', 'manager', 'member', 'guest');
 
 export type GoalStatus = 'on_track' | 'at_risk' | 'off_track' | 'achieved' | 'quiet';
-export const GOAL_STATUSES: { id: GoalStatus; label: string; color: string; tone: string; desc: string }[] = [
+export const GOAL_STATUSES: { id: GoalStatus; label: string; color: string; tone: string; desc: string }[] = ([
   { id: 'on_track', label: 'On track', color: '#6B9160', tone: 'good', desc: 'You expect to reach the goal in its period.' },
   { id: 'at_risk', label: 'At risk', color: '#E39A3E', tone: 'warn', desc: 'Reachable, but something needs attention.' },
   { id: 'off_track', label: 'Off track', color: '#C8634A', tone: 'bad', desc: 'Unlikely to be reached without a change of plan.' },
   { id: 'quiet', label: 'Quiet', color: '#9A8566', tone: 'quiet', desc: 'Nothing wrong, but nothing is happening.' },
-  { id: 'achieved', label: 'Done', color: '#5B83B5', tone: 'done', desc: 'Reached. Progress shows 100%.' },
-];
+  { id: 'achieved', label: 'Done|goal', color: '#5B83B5', tone: 'done', desc: 'Reached. Progress shows 100%.' },
+] as { id: GoalStatus; label: string; color: string; tone: string; desc: string }[]).map(x => tl(x, 'label', 'desc'));
 
 export interface Goal {
   id: string;
