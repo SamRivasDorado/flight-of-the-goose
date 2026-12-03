@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * Legs: a goal's journey cut into quarters, like the stages of a migration.
  *
@@ -24,7 +25,7 @@ export function legOf(day: string | Date): Leg {
   const m0 = Math.floor(d.getMonth() / LEG_MONTHS) * LEG_MONTHS;
   const s = new Date(d.getFullYear(), m0, 1), e = new Date(d.getFullYear(), m0 + LEG_MONTHS, 0);
   const n = m0 / LEG_MONTHS + 1;
-  return { key: `${d.getFullYear()}-${n}`, label: `Q${n} ${d.getFullYear()}`, short: `Q${n}`, start: iso(s), end: iso(e) };
+  return { key: `${d.getFullYear()}-${n}`, label: t('Q{n} {year}', { n, year: d.getFullYear() }), short: t('Q{n}', { n }), start: iso(s), end: iso(e) };
 }
 /** The leg before this one. */
 export const prevLeg = (l: Leg) => legOf(new Date(parse(l.start).getTime() - 864e5));
@@ -134,7 +135,7 @@ export function autoStatus(g: Goal, goals: Goal[], tasks: Task[], projects: Proj
   const span = parse(g.end_date).getTime() - parse(g.start_date).getTime();
   const el = span > 0 ? Math.max(0, Math.min(100, Math.round((parse(today).getTime() - parse(g.start_date).getTime()) / span * 100))) : 0;
   const j = judge({ ...facts, behind: el - pg, pastEnd: today > g.end_date });
-  return { status: j.status, why: `${j.why} (${pg}% done, ${el}% of the time gone)` };
+  return { status: j.status, why: t('{why} ({pg}% done, {el}% of the time gone)', { why: j.why, pg, el }) };
 }
 
 /** Goals with their automatic status worked out (goals set by hand keep theirs). */

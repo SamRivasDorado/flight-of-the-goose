@@ -6,10 +6,13 @@
  * A text missing here shows in English. Keep {places} exactly as in the English.
  * Grouped by where the text appears.
  */
+import { ES_STRATEGY } from './es-strategy';
+
 export const ES: Record<string, string> = {
+  ...ES_STRATEGY,
   // ---------- top bar and app shell
   Timeline: 'Cronograma', Strategy: 'Estrategia', Projects: 'Proyectos', Tasks: 'Tareas', Team: 'Equipo', Review: 'Revisión', Insights: 'Análisis',
-  Help: 'Ayuda', 'Sign out': 'Cerrar sesión', 'Search tasks': 'Buscar tareas', 'New task': 'Nueva tarea',
+  Help: 'Ayuda', 'Sign out': 'Salir', 'Search tasks': 'Buscar tareas', 'New task': 'Nueva tarea',
   '{app} help': 'Ayuda de {app}',
   'Data: export, import and backup': 'Datos: exportar, importar y copia de seguridad',
   'Colour palette': 'Paleta de colores', 'Colour palette: {name}': 'Paleta de colores: {name}',
@@ -107,5 +110,5 @@ export const ES: Record<string, string> = {
   'Forgot password?': '¿Has olvidado la contraseña?', 'Email me a link instead': 'Enviarme un enlace por correo', 'Create an account': 'Crear una cuenta',
   'Request access': 'Solicitar acceso', '← Back to flightofthegoose.com': '← Volver a flightofthegoose.com',
   'Choose a new password.': 'Elige una contraseña nueva.', 'You will stay signed in afterwards.': 'Después seguirás con la sesión iniciada.',
-  'New password': 'Contraseña nueva', 'Repeat it': 'Repítela', 'Save password': 'Guardar contraseña', 'Cancel and sign out': 'Cancelar y cerrar sesión',
+  'New password': 'Contraseña nueva', 'Repeat it': 'Repítela', 'Save password': 'Guardar contraseña', 'Cancel and sign out': 'Cancelar y salir',
 };

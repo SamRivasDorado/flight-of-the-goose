@@ -1,3 +1,5 @@
+import { t, tl, tn } from './i18n';
+
 /**
  * One status rule and one set of words for goals and projects (explained in Help → "Status: on track or not").
  *
@@ -17,13 +19,14 @@ export type Verdict = 'on_track' | 'at_risk' | 'off_track' | 'quiet';
 export type Tone = 'good' | 'warn' | 'bad' | 'done' | 'idle' | 'quiet';
 
 /** The words and colours shared by goals and projects. */
+const S = (label: string, color: string, tone: Tone) => tl({ label, color, tone }, 'label');
 export const STATUS: Record<Verdict | 'done' | 'paused', { label: string; color: string; tone: Tone }> = {
-  on_track: { label: 'On track', color: '#6B9160', tone: 'good' },
-  at_risk: { label: 'At risk', color: '#E39A3E', tone: 'warn' },
-  off_track: { label: 'Off track', color: '#C8634A', tone: 'bad' },
-  quiet: { label: 'Quiet', color: '#9A8566', tone: 'quiet' },
-  done: { label: 'Done', color: '#5B83B5', tone: 'done' },
-  paused: { label: 'Paused', color: '#8A9099', tone: 'idle' },
+  on_track: S('On track', '#6B9160', 'good'),
+  at_risk: S('At risk', '#E39A3E', 'warn'),
+  off_track: S('Off track', '#C8634A', 'bad'),
+  quiet: S('Quiet', '#9A8566', 'quiet'),
+  done: S('Done|goal', '#5B83B5', 'done'),
+  paused: S('Paused', '#8A9099', 'idle'),
 };
 
 export interface Facts {
@@ -38,19 +41,18 @@ export interface Facts {
   idle: number | null;
 }
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-export const pointsText = (behind: number) => behind > 0 ? `${plural(behind, 'point')} behind the calendar`
-  : behind < 0 ? `${plural(-behind, 'point')} ahead of the calendar` : 'level with the calendar';
+export const pointsText = (behind: number) => behind > 0 ? tn(behind, '{n} point behind the calendar', '{n} points behind the calendar')
+  : behind < 0 ? tn(-behind, '{n} point ahead of the calendar', '{n} points ahead of the calendar') : t('level with the calendar');
 
 /** The status and the reason in words (the most serious reason first). */
 export function judge(f: Facts): { status: Verdict; why: string } {
-  if (f.pastEnd) return { status: 'off_track', why: 'past its end date and not finished' };
-  if (f.late) return { status: 'off_track', why: `${plural(f.late, 'task')} more than ${LATE_DAYS} days overdue` };
+  if (f.pastEnd) return { status: 'off_track', why: t('past its end date and not finished') };
+  if (f.late) return { status: 'off_track', why: tn(f.late, '{n} task more than {days} days overdue', '{n} tasks more than {days} days overdue', { days: LATE_DAYS }) };
   if (f.behind != null && f.behind > AT_RISK_MAX) return { status: 'off_track', why: pointsText(f.behind) };
-  if (f.overdue) return { status: 'at_risk', why: `${plural(f.overdue, 'overdue task')}` + (f.behind != null ? `, ${pointsText(f.behind)}` : '') };
+  if (f.overdue) return { status: 'at_risk', why: tn(f.overdue, '{n} overdue task', '{n} overdue tasks') + (f.behind != null ? `, ${pointsText(f.behind)}` : '') };
   if (f.behind != null && f.behind > ON_TRACK_MAX) return { status: 'at_risk', why: pointsText(f.behind) };
-  if (f.idle == null || f.idle >= QUIET_DAYS) return { status: 'quiet', why: f.idle == null ? 'nothing has happened yet' : `nothing has happened for ${f.idle} days` };
-  return { status: 'on_track', why: f.behind != null ? pointsText(f.behind) : 'work is moving and nothing is overdue' };
+  if (f.idle == null || f.idle >= QUIET_DAYS) return { status: 'quiet', why: f.idle == null ? t('nothing has happened yet') : t('nothing has happened for {n} days', { n: f.idle }) };
+  return { status: 'on_track', why: f.behind != null ? pointsText(f.behind) : t('work is moving and nothing is overdue') };
 }
 
 /** Overdue and late (more than 14 days overdue) counts for some tasks. */

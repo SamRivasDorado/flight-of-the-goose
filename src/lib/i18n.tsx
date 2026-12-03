@@ -10,6 +10,9 @@ import { ES } from '../i18n/es';
  *   t('New task')                          → 'Nueva tarea'
  *   t('Add task on {date}', { date })      → 'Añadir tarea el {date}'
  *   tn(n, '{n} task', '{n} tasks')         → '1 tarea' / '3 tareas'
+ *   t('Done|goal')                         → 'Terminado' (English shows the part before |; the
+ *                                            rest tells apart words that differ in Spanish)
+ *   tl({ label: 'On track' }, 'label')     → label reads in the chosen language each time
  *
  * Dates and numbers: loc() is 'es-ES' or 'en-GB', for every toLocaleDateString and Intl call.
  *
@@ -41,14 +44,25 @@ export const loc = () => (current === 'es' ? 'es-ES' : 'en-GB');
 const fill = (s: string, vars?: Record<string, string | number>) =>
   vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 
+const pick = (en: string) => (current === 'es' ? ES[en] : undefined) ?? en.split('|')[0];
+
 /** The text in the chosen language; {name} places are filled from vars. */
 export function t(en: string, vars?: Record<string, string | number>): string {
-  return fill(current === 'es' ? ES[en] ?? en : en, vars);
+  return fill(pick(en), vars);
+}
+
+/** Makes some text fields of a constant read in the chosen language whenever they are read. */
+export function tl<T extends object>(o: T, ...keys: (keyof T & string)[]): T {
+  for (const k of keys) {
+    const en = o[k] as unknown as string;
+    Object.defineProperty(o, k, { get: () => t(en), enumerable: true, configurable: true });
+  }
+  return o;
 }
 
 /** Like t(), with pieces of page in the places: tx('We sent a link to {email}.', { email: <b>{addr}</b> }). */
 export function tx(en: string, parts: Record<string, ReactNode>): ReactNode {
-  return (current === 'es' ? ES[en] ?? en : en).split(/(\{\w+\})/).map((bit, i) => {
+  return pick(en).split(/(\{\w+\})/).map((bit, i) => {
     const k = bit.match(/^\{(\w+)\}$/)?.[1];
     return <Fragment key={i}>{k && k in parts ? parts[k] : bit}</Fragment>;
   });
