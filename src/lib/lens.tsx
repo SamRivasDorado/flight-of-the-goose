@@ -122,6 +122,6 @@ export function LensProvider({ children }: { children: ReactNode }) {
 
 export function useLens() {
   const v = useContext(Ctx);
-  if (!v) throw new Error(t('useLens outside LensProvider'));
+  if (!v) throw new Error('useLens outside LensProvider');
   return v;
 }

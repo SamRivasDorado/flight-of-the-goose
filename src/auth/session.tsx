@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { db, landedOnRecovery } from '../lib/supabase';
 import type { Profile, WorkspaceRef } from '../lib/types';
 import { syncLang } from '../lib/language';
+import { t } from '../lib/i18n';
 
 interface SessionState {
   session: Session | null;
@@ -48,7 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setError(null);
     const name = (s.user.user_metadata?.full_name as string | undefined) ?? null;
     const { data, error } = await db().rpc('on_login', { p_full_name: name });
-    if (error) { setError(`Could not open your workspace: ${error.message}`); return; }
+    if (error) { setError(t('Could not open your workspace: {reason}', { reason: error.message })); return; }
     await loadProfile(s.user.id);
     await syncLang(s.user.id);   // the language the person chose, on any computer
     setWorkspaces((data ?? []) as WorkspaceRef[]);

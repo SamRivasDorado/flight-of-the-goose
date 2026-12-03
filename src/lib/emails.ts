@@ -7,6 +7,7 @@
  * below draws the same email for the example: keep the two in step when one changes.
  */
 import { db } from './supabase';
+import { t } from './i18n';
 
 export interface EmailPrefs {
   enabled: boolean; mentions: boolean; comments: boolean; assigned: boolean; help: boolean; due: boolean;
@@ -29,18 +30,18 @@ export async function getEmailPrefs(uid: string): Promise<EmailPrefs | null> {
 
 export async function saveEmailPrefs(uid: string, p: EmailPrefs) {
   const { error } = await db().from('email_prefs').upsert({ user_id: uid, ...p, updated_at: new Date().toISOString() });
-  if (error) throw new Error(missing(error.message) ? EMAILS_NEED_UPDATE : error.message);
+  if (error) throw new Error(missing(error.message) ? t(EMAILS_NEED_UPDATE) : error.message);
 }
 
 /** Sends you the test email. Says in plain words what happened. */
 export async function sendTestEmail(): Promise<string> {
   const { data, error } = await db().rpc('send_test_email');
-  if (error) throw new Error(missing(error.message) ? EMAILS_NEED_UPDATE : error.message);
+  if (error) throw new Error(missing(error.message) ? t(EMAILS_NEED_UPDATE) : error.message);
   switch (data) {
-    case 'sent': return 'Sent. It should arrive within a minute; check the spam folder if it does not.';
-    case 'wait': return 'A test email was sent less than a minute ago. Give it a moment.';
-    case 'not_ready': return 'Goose cannot send emails yet: the email service is not connected.';
-    case 'demo': return 'This is the prototype, so no email is sent. “See an example” shows what it looks like.';
+    case 'sent': return t('Sent. It should arrive within a minute; check the spam folder if it does not.');
+    case 'wait': return t('A test email was sent less than a minute ago. Give it a moment.');
+    case 'not_ready': return t('Goose cannot send emails yet: the email service is not connected.');
+    case 'demo': return t('This is the prototype, so no email is sent. “See an example” shows what it looks like.');
     default: return String(data ?? '');
   }
 }

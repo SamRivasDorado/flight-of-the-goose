@@ -7,6 +7,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import type { Goal, GoalRef } from '../lib/types';
 import type { IconName } from './Logo';
+import { tl } from '../lib/i18n';
 
 export type SceneId = 'hills' | 'dunes' | 'mountains' | 'coast' | 'forest' | 'lake' | 'fields' | 'city';
 export const SCENES: [SceneId, string][] = [
@@ -29,7 +30,7 @@ export const iconOf = (g: { icon?: string | null }) => (g.icon || 'target') as I
 type Weather = 'clear' | 'clouds' | 'storm' | 'sunset' | 'calm';
 export const weatherOf = (status: Goal['status']): Weather =>
   status === 'at_risk' ? 'clouds' : status === 'off_track' ? 'storm' : status === 'achieved' ? 'sunset' : status === 'quiet' ? 'calm' : 'clear';
-export const WEATHER_WORD: Record<Weather, string> = { clear: 'clear skies', clouds: 'clouds gathering', storm: 'stormy', sunset: 'landed at sunset', calm: 'still and misty' };
+export const WEATHER_WORD: Record<Weather, string> = tl({ clear: 'clear skies', clouds: 'clouds gathering', storm: 'stormy', sunset: 'landed at sunset', calm: 'still and misty' }, 'clear', 'clouds', 'storm', 'sunset', 'calm');
 
 /* ---- terrain: viewBox 0 0 1000 190, stretched to the box (keep the left and right ends below the nest and flag) ---- */
 const TERRAIN: Record<SceneId, JSX.Element> = {

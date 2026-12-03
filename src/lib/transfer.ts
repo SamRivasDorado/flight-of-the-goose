@@ -12,6 +12,7 @@ import { cleanTag } from './goaltag';
 import { GOAL_STATUSES, STATUSES, type Dim, type Goal, type Member, type ProjectFull, type TaskFull, type Team } from './types';
 import { PROJECT_COLORS } from '../config';
 import { PROJECT_ICONS } from '../components/Logo';
+import { t } from './i18n';
 
 function check<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -470,9 +471,9 @@ export async function downloadBackup(ws: string, wsName: string) {
 export interface BackupSummary { name: string; exported: string; counts: [string, number][]; people: string[] }
 export function readBackup(text: string): { backup: Backup; summary: BackupSummary } {
   let b: Backup;
-  try { b = JSON.parse(text); } catch { throw new Error('This file is not a Goose backup. Choose the .json file that Download backup saved.'); }
-  if (!b || b.kind !== BACKUP_KIND) throw new Error('This file is not a Goose backup. Choose the .json file that Download backup saved.');
-  if (b.version !== 1) throw new Error('This backup comes from a newer version of Goose. Reload the page and try again.');
+  try { b = JSON.parse(text); } catch { throw new Error(t('This file is not a Goose backup. Choose the .json file that Download backup saved.')); }
+  if (!b || b.kind !== BACKUP_KIND) throw new Error(t('This file is not a Goose backup. Choose the .json file that Download backup saved.'));
+  if (b.version !== 1) throw new Error(t('This backup comes from a newer version of Goose. Reload the page and try again.'));
   const n = (t: string) => ((b[t] as Row[] | undefined) ?? []).length;
   return { backup: b, summary: { name: b.workspace?.name ?? 'Workspace', exported: b.exported_at,
     counts: [[n('goals'), 'goal', 'goals'], [n('projects'), 'project', 'projects'], [n('tasks'), 'task', 'tasks'], [n('notes'), 'notebook entry', 'notebook entries'], [n('comments'), 'comment', 'comments'],
