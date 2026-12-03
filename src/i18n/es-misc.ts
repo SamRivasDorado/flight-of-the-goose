@@ -56,6 +56,9 @@ export const ES_MISC: Record<string, string> = {
   'That link has expired or was already used. Some email programs open links to check them, which uses them up. Please ask for a new one and open it right away.':
     'Ese enlace ha caducado o ya se usó. Algunos programas de correo abren los enlaces para comprobarlos, y eso los gasta. Pide uno nuevo y ábrelo enseguida.',
 
+  // ---------- Help panel frame (the topics themselves are in components/HelpEs.tsx)
+  'Close help': 'Cerrar la ayuda', 'Help topics': 'Temas de ayuda', 'Open {page}': 'Abrir {page}',
+
   // ---------- prototype badge
   'Prototype: sample data': 'Prototipo: datos de ejemplo', 'About this prototype': 'Sobre este prototipo', Prototype: 'Prototipo',
   'The same Goose as the live app, with sample data kept in this browser. Nothing you do here reaches the live Goose.': 'El mismo Goose que la aplicación real, con datos de ejemplo guardados en este navegador. Nada de lo que hagas aquí llega al Goose real.',

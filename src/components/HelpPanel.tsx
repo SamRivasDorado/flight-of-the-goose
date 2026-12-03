@@ -2,14 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useSolo } from '../lib/solo';
 import { APP_NAME } from '../config';
 import { Icon, Logo, type IconName } from './Logo';
+import { Dots, TOPICS_ES } from './HelpEs';
+import { lang, t as tr } from '../lib/i18n';
 
 /** Help topics. `page` is the screen a topic explains, so Help opens on the right topic. */
 interface Topic { id: string; title: string; icon: IconName; page?: string; go?: string; body: ReactNode; team?: boolean }
-
-/** Statuses with their coloured dots, as they appear on the cards. */
-function Dots({ items }: { items: [string, string, string][] }) {
-  return <ul className="hdots">{items.map(([tone, label, desc]) => <li key={label}><span className={`tonedot tone-${tone}`}>{label}</span><span>{desc}</span></li>)}</ul>;
-}
 
 /** Help → Holidays and days off; in solo mode without the parts about other people. */
 function HolidaysHelp() {
@@ -226,7 +223,8 @@ const TOPICS: Topic[] = [
 /** Help, opened from the goose (top left) or the Help button. Rises from the bottom like the task panel. */
 export function HelpPanel({ page, onClose }: { page: string; onClose: () => void }) {
   const { solo } = useSolo();
-  const topics = TOPICS.filter(t => !(solo && t.team));
+  // in Spanish, each topic's title and text come from HelpEs.tsx (same ids, same order)
+  const topics = TOPICS.filter(t => !(solo && t.team)).map(t => (lang() === 'es' && TOPICS_ES[t.id] ? { ...t, ...TOPICS_ES[t.id] } : t));
   const [sel, setSel] = useState(() => topics.find(t => t.page === (page === 'project' ? 'projects' : page))?.id ?? 'start');
   const topic = topics.find(t => t.id === sel) ?? topics[0];
   useEffect(() => {
@@ -234,18 +232,18 @@ export function HelpPanel({ page, onClose }: { page: string; onClose: () => void
     addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="sheet help" role="dialog" aria-label="Help">
-      <div className="sh"><Logo variant="plain" size={30} /><b style={{ fontSize: 16 }}>{APP_NAME} help</b><span className="grow" />
-        <button className="iconbtn" onClick={onClose} aria-label="Close help"><Icon name="x" /></button></div>
+    <div className="sheet help" role="dialog" aria-label={tr('Help')}>
+      <div className="sh"><Logo variant="plain" size={30} /><b style={{ fontSize: 16 }}>{tr('{app} help', { app: APP_NAME })}</b><span className="grow" />
+        <button className="iconbtn" onClick={onClose} aria-label={tr('Close help')}><Icon name="x" /></button></div>
       <div className="helpbody">
-        <nav className="helpnav" aria-label="Help topics">
+        <nav className="helpnav" aria-label={tr('Help topics')}>
           {topics.map(t => <button key={t.id} className={`tsel ${t.id === topic.id ? 'on' : ''}`} onClick={() => setSel(t.id)}>
             <Icon name={t.icon} /><span className="tn">{t.title}</span></button>)}
         </nav>
         <article className="helptext">
           <h2>{topic.title}</h2>
           {topic.body}
-          {topic.go && page !== topic.page && <a className="btn sm" href={topic.go} onClick={onClose}>Open {topic.title.split(' ')[0]} <Icon name="arrow" /></a>}
+          {topic.go && page !== topic.page && <a className="btn sm" href={topic.go} onClick={onClose}>{tr('Open {page}', { page: topic.title.split(' ')[0] })} <Icon name="arrow" /></a>}
         </article>
       </div>
     </div>);
