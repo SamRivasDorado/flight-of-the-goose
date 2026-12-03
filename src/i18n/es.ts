@@ -16,7 +16,7 @@ export const ES: Record<string, string> = {
   ...ES_TASKS,
   // ---------- top bar and app shell
   Timeline: 'Cronograma', Strategy: 'Estrategia', Projects: 'Proyectos', Tasks: 'Tareas', Team: 'Equipo', Review: 'Revisión', Insights: 'Análisis',
-  Help: 'Ayuda', 'Sign out': 'Salir', 'Search tasks': 'Buscar tareas', 'New task': 'Nueva tarea',
+  Help: 'Ayuda', 'Sign out': 'Salir', 'Search tasks': 'Buscar tareas', 'Search tasks|placeholder': 'Buscar', 'New task': 'Nueva tarea',
   '{app} help': 'Ayuda de {app}',
   'Data: export, import and backup': 'Datos: exportar, importar y copia de seguridad',
   'Colour palette': 'Paleta de colores', 'Colour palette: {name}': 'Paleta de colores: {name}',

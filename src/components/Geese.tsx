@@ -209,7 +209,7 @@ export function Stops({ stops, compact = false, flags = true }: { stops: Stop[];
             <span className="fbarwrap" style={{ height: H }}>
               {s.current && prev && prev.tasks > 0 && <span className="fghost" style={{ height: h(prev.tasks) }} />}
               <span className="fcbar" style={{ height: Math.max(s.tasks ? 3 : 0, h(s.tasks)) }} /></span>
-            <span className="flbl">{s.leg.short}{s.current ? ' now' : ` ’${s.leg.key.slice(2, 4)}`}</span>
+            <span className="flbl">{s.leg.short}{s.current ? ` ${tr('now')}` : ` ’${s.leg.key.slice(2, 4)}`}</span>
           </div>))}
       </div>
     </div>);

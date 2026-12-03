@@ -80,10 +80,10 @@ export const ES_TASKS: Record<string, string> = {
   'Offered to help': 'Se ha ofrecido a ayudar', Helping: 'Ayudando', '{name} offered': '{name}: ofrecido', '{name} helping': '{name} ayuda', 'Withdraw offer': 'Retirar el ofrecimiento', 'Also behind:': 'También van con retraso:',
 
   // ---------- the Lens
-  '{dimension}: from the project': '{dimension}: del proyecto', 'Filter by {name}': 'Filtrar por {name}', '{name}: any': '{name}: cualquiera',
+  '{dimension}: from the project': '{dimension}: del proyecto', 'Filter by {name}': 'Filtrar por {name}', '{name}: any': '{name}',
   'The lens filters every screen at once': 'La lente filtra todas las pantallas a la vez', Lens: 'Lente',
   "Members see their own work in Review and Insights. Managers and admins can see anyone's.": 'Los miembros ven su propio trabajo en Revisión y Análisis. Quienes gestionan o administran pueden ver el de cualquiera.',
-  'Person: me': 'Persona: yo', Person: 'Persona', '{name} (me)': '{name} (yo)', 'Filter by Goal': 'Filtrar por objetivo', 'Goal: any': 'Objetivo: cualquiera',
+  'Person: me': 'Persona: yo', Person: 'Persona', '{name} (me)': '{name} (yo)', 'Filter by Goal': 'Filtrar por objetivo', 'Goal: any': 'Objetivo',
   'Goal: {tag}': 'Objetivo: {tag}', 'Goal: none': 'Objetivo: ninguno', Clear: 'Quitar filtros',
 
   // ---------- Dimensions dialog and the built-in Priority

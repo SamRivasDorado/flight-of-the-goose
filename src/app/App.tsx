@@ -138,7 +138,7 @@ function TopTools() {
   return (
     <>
       <label className="search"><Icon name="search" />
-        <input type="search" placeholder={t('Search tasks')} aria-label={t('Search tasks')} value={ui.q}
+        <input type="search" placeholder={t('Search tasks|placeholder')} aria-label={t('Search tasks')} value={ui.q}
           onChange={e => { ui.setQ(e.target.value); if (e.target.value && !showsTasks()) location.hash = '#/tasks'; }} /></label>
       {canEdit(ws.access) && <button className="btn primary" onClick={newTask}><Icon name="plus" />{t('New task')}</button>}
       {!solo && <Inbox key={ws.workspace_id} />}

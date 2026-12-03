@@ -31,6 +31,9 @@ export const ES_STRATEGY: Record<string, string> = {
   'Status set by hand': 'Estado fijado a mano', 'Status set automatically: {why}': 'Estado calculado automáticamente: {why}',
   'from progress against the calendar': 'según el progreso frente al calendario', 'set by hand': 'fijado a mano',
 
+  'part of {goal}': 'parte de {goal}', 'from the project': 'del proyecto',
+  'Counts towards {n} more goal': 'Cuenta para {n} objetivo más', 'Counts towards {n} more goals': 'Cuenta para {n} objetivos más',
+
   // ---------- Timeline
   'Hide “{name}” from the Timeline': 'Ocultar «{name}» del Cronograma', 'Hide {name}': 'Ocultar {name}', Mon: 'Lun', Fri: 'Vie',
   Weeks: 'Semanas', Months: 'Meses', Quarters: 'Trimestres',
@@ -86,7 +89,7 @@ export const ES_STRATEGY: Record<string, string> = {
   '{name} leads this week ({n} done).': '{name} va en cabeza esta semana ({n} hechas).', 'No tasks finished this week yet.': 'Aún no se ha terminado ninguna tarea esta semana.',
   'Trailing:': 'Se quedan atrás:', 'Offer help': 'Ofrecer ayuda',
   '{n} overdue task on this goal.': '{n} tarea vencida en este objetivo.', '{n} overdue tasks on this goal.': '{n} tareas vencidas en este objetivo.',
-  'so far': 'por ahora', '{tasks} and {projects} finished': '{tasks} y {projects} terminados', '{n} task': '{n} tarea', '{n} tasks': '{n} tareas',
+  'so far': 'por ahora', now: 'ahora', '{tasks} and {projects} finished': '{tasks} y {projects} terminados', '{n} task': '{n} tarea', '{n} tasks': '{n} tareas',
   'Finished per quarter:': 'Terminado por trimestre:', 'Per quarter': 'Por trimestre', 'Flight log': 'Bitácora de vuelo',
   '{n} earlier quarter not shown': '{n} trimestre anterior no se muestra', '{n} earlier quarters not shown': '{n} trimestres anteriores no se muestran',
   'tasks done': 'tareas hechas', 'project completed': 'proyecto terminado',
