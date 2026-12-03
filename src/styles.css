@@ -1034,7 +1034,6 @@ button.brand:hover{background:var(--bar-hi)}
 .drillbar .muted{font-size:12.5px}
 
 /* Projects → List (pages/Projects.tsx ProjectList) */
-table.pl3{min-width:1100px}
 .pl3 th{white-space:nowrap}
 .pl3 .plsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .pl3 .plsort:hover,.pl3 .plsort:focus-visible{color:var(--fg)}
@@ -1052,3 +1051,11 @@ table.pl3{min-width:1100px}
 .pl3 .plbar{display:block;width:70px;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
 .pl3 .plbar i{display:block;height:100%;background:var(--c)}
 .pl3 .plbar.paused i{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,transparent) 0 4px,color-mix(in srgb,var(--c) 15%,transparent) 4px 8px)}
+/* Projects list: choose the columns */
+.colpick{position:relative}
+.colpick .btn.on{color:var(--fg)}
+.colmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:270px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.colmenu-h{display:flex;align-items:center;gap:8px;padding:2px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.colmenu .chk{padding:4px 2px;border-radius:6px}
+.colmenu .chk:hover{background:var(--surface-2)}
+.colmenu-h .hint,.colmenu-h .linkbtn{white-space:nowrap}
