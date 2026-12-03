@@ -2,7 +2,7 @@ import { todayISO } from './data';
 import { parseISO } from './format';
 import type { Project, Task } from './types';
 import { daysSince, judge, overdueOf, STATUS, type Tone, type Verdict } from './status';
-import { loc } from './i18n';
+import { loc, t } from './i18n';
 
 export type { Tone } from './status';
 /** A project's status: label, colour and tone for the dot, and why (for the tooltip). */
@@ -28,9 +28,9 @@ export function elapsed(p: Project): number {
 /** Project status, with the rule shared with goals (lib/status.ts, explained in Help). */
 export function health(p: Project, tasks: Task[], noteDates: { project_id: string; entry_date: string }[] = []): Health {
   const make = (id: Verdict | 'done' | 'paused', why: string): Health => ({ id, ...STATUS[id], why });
-  if (p.status === 'closed') return make('done', 'marked complete');
-  if (p.status === 'paused') return make('paused', 'paused in its settings');
-  if (p.health_manual) return make(p.health_manual, 'set by hand in its settings');
+  if (p.status === 'closed') return make('done', t('marked complete'));
+  if (p.status === 'paused') return make('paused', t('paused in its settings'));
+  if (p.health_manual) return make(p.health_manual, t('set by hand in its settings'));
   const today = todayISO();
   const ts = tasks.filter(t => t.project_id === p.id), open = ts.filter(t => t.status !== 'done');
   const last = [lastActivity(p, tasks, noteDates), p.created_at?.slice(0, 10)].filter((x): x is string => !!x && x <= today).sort().pop() ?? null;
@@ -38,7 +38,7 @@ export function health(p: Project, tasks: Task[], noteDates: { project_id: strin
   if (p.kind === 'fixed' && p.end_date) {
     const pct = ts.length ? Math.round((ts.length - open.length) / ts.length * 100) : 0, el = Math.round(elapsed(p) * 100);
     const j = judge({ ...facts, behind: el - pct, pastEnd: p.end_date < today && open.length > 0 });
-    return make(j.status, `${j.why} (${pct}% of tasks done, ${el}% of the time gone)`);
+    return make(j.status, t('{why} ({pct}% of tasks done, {el}% of the time gone)', { why: j.why, pct, el }));
   }
   const j = judge({ ...facts, behind: null });
   return make(j.status, j.why);

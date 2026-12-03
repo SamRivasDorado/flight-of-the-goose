@@ -15,6 +15,7 @@ import { legOf, projectStops } from '../lib/legs';
 import { CommentThread, MentionArea, MentionText, mentionedIds } from '../components/Comments';
 import { countNoteComments, recordMentions } from '../lib/data';
 import { AvStack, KindBadge, ProjectDims, ProjectProgress, projectPeople } from './Projects';
+import { t as tr, tn } from '../lib/i18n';
 
 type PTab = 'notebook' | 'list' | 'board' | 'calendar';
 
@@ -35,9 +36,9 @@ export function ProjectPage({ id }: { id: string }) {
   const [askTasks, setAskTasks] = useState<string[] | null>(null);
 
   if (error) return <div className="err">{error}</div>;
-  if (!data) return <span className="muted">Loading…</span>;
+  if (!data) return <span className="muted">{tr('Loading…')}</span>;
   const p = data.project;
-  if (!p) return <div className="empty">This project does not exist or is not visible to you. <a href="#/projects">Back to Projects</a></div>;
+  if (!p) return <div className="empty">{tr('This project does not exist or is not visible to you.')} <a href="#/projects">{tr('Back to Projects')}</a></div>;
 
   const h = health(p, data.tasks, data.noteDates);
   const stops = projectStops(p, data.tasks);
@@ -45,8 +46,8 @@ export function ProjectPage({ id }: { id: string }) {
   const canSettings = canManage(ws.access) || p.owner_member_id === ws.member_id;
   const long = { day: 'numeric', month: 'short', year: 'numeric' } as const;
   const dates = p.kind === 'fixed'
-    ? (p.start_date || p.end_date ? `${p.start_date ? fmtDate(p.start_date, long) : '?'} – ${p.end_date ? fmtDate(p.end_date, long) : '?'}` : 'No dates set')
-    : (p.start_date ? `Running since ${fmtDate(p.start_date, { month: 'long', year: 'numeric' })}` : 'Ongoing');
+    ? (p.start_date || p.end_date ? `${p.start_date ? fmtDate(p.start_date, long) : '?'} – ${p.end_date ? fmtDate(p.end_date, long) : '?'}` : tr('No dates set'))
+    : (p.start_date ? tr('Running since {date}', { date: fmtDate(p.start_date, { month: 'long', year: 'numeric' }) }) : tr('Ongoing'));
   /** Mark complete: asks first when tasks are still open. */
   async function startComplete() {
     setDoneErr(null);
@@ -60,37 +61,37 @@ export function ProjectPage({ id }: { id: string }) {
     finally { setDoneBusy(false); }
   }
   const tabBtn = (t: PTab, ic: IconName, label: string) =>
-    <button className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}><Icon name={ic} />{label}</button>;
+    <button className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}><Icon name={ic} />{tr(label)}</button>;
 
   return (
     <>
-      <div style={{ marginBottom: 8 }}><a href="#/projects" className="muted" style={{ fontSize: 13 }}>← All projects</a></div>
+      <div style={{ marginBottom: 8 }}><a href="#/projects" className="muted" style={{ fontSize: 13 }}>{tr('← All projects')}</a></div>
       <div className="phead">
         <ProjectIcon p={p} size="lg" />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}><h1>{p.name}</h1>
           <div className="meta"><KindBadge p={p} /><span>{dates}</span>{p.status !== 'closed' && <span className="pill" style={{ ['--c' as string]: h.color }} title={`${h.label}: ${h.why}`}>{h.label}</span>}<ProjectDims id={p.id} /></div></div>
         <span style={{ flex: 1 }} />
-        {!solo && <div className="pagepeople"><span className="who">{owner && <Avatar m={owner} />}<span><b>{owner?.display_name ?? 'No owner'}</b><br /><span className="muted">Owner</span></span></span>
+        {!solo && <div className="pagepeople"><span className="who">{owner && <Avatar m={owner} />}<span><b>{owner?.display_name ?? tr('No owner')}</b><br /><span className="muted">{tr('Owner')}</span></span></span>
           <AvStack list={projectPeople(p, data.members)} max={7} /></div>}
         {canSettings && (p.status === 'closed'
-          ? <span className="donebadge"><Icon name="check" />Completed{p.completed_at ? ` · ${fmtDate(p.completed_at, long)}` : ''}
-              <button className="btn sm ghost" disabled={doneBusy} onClick={() => void markDone(false)}>Reopen</button></span>
-          : <button className="btn sm" disabled={doneBusy} onClick={() => void startComplete()}><Icon name="check" />Mark complete</button>)}
-        {canSettings && <button className="btn sm" onClick={() => setSettings(true)}><Icon name="gear" />Project settings</button>}
+          ? <span className="donebadge"><Icon name="check" />{tr('Completed|project')}{p.completed_at ? ` · ${fmtDate(p.completed_at, long)}` : ''}
+              <button className="btn sm ghost" disabled={doneBusy} onClick={() => void markDone(false)}>{tr('Reopen')}</button></span>
+          : <button className="btn sm" disabled={doneBusy} onClick={() => void startComplete()}><Icon name="check" />{tr('Mark complete')}</button>)}
+        {canSettings && <button className="btn sm" onClick={() => setSettings(true)}><Icon name="gear" />{tr('Project settings')}</button>}
       </div>
       {askTasks && p.status !== 'closed' && <div className="confirm askdone" role="alert">
-        <span>{askTasks.length === 1 ? 'One task' : `${askTasks.length} tasks`} in this project {askTasks.length === 1 ? 'is' : 'are'} still open.</span><span className="grow" />
-        <button className="btn sm primary" disabled={doneBusy} onClick={() => void markDone(true, askTasks)}><Icon name="check" />Complete the project and {askTasks.length === 1 ? 'that task' : `its ${askTasks.length} open tasks`}</button>
-        <button className="btn sm" disabled={doneBusy} onClick={() => void markDone(true)}>Complete the project only</button>
-        <button className="btn sm ghost" disabled={doneBusy} onClick={() => setAskTasks(null)}>Cancel</button></div>}
+        <span>{tn(askTasks.length, 'One task in this project is still open.', '{n} tasks in this project are still open.')}</span><span className="grow" />
+        <button className="btn sm primary" disabled={doneBusy} onClick={() => void markDone(true, askTasks)}><Icon name="check" />{tn(askTasks.length, 'Complete the project and that task', 'Complete the project and its {n} open tasks')}</button>
+        <button className="btn sm" disabled={doneBusy} onClick={() => void markDone(true)}>{tr('Complete the project only')}</button>
+        <button className="btn sm ghost" disabled={doneBusy} onClick={() => setAskTasks(null)}>{tr('Cancel')}</button></div>}
       {doneErr && <div className="err" style={{ marginBottom: 8 }}>{doneErr}</div>}
       {/* same place as on Strategy: a status line with the switch on the right */}
       <div className="statusbar" style={{ marginBottom: 8 }}>
-        <label className="chk" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={showLog} onChange={e => setShowLog(e.target.checked)} />Show flight log</label></div>
+        <label className="chk" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={showLog} onChange={e => setShowLog(e.target.checked)} />{tr('Show flight log')}</label></div>
       <ProjectProgress p={p} tasks={data.tasks} members={data.members} wide />
       {showLog && (stops.length >= 2
         ? <div className="pflog"><Stops stops={stops} flags={false} /></div>
-        : <p className="hint pflog-wait">The flight log starts when the project reaches its second quarter ({fmtDate(legOf(new Date()).end, { day: 'numeric', month: 'short' })} is the end of this one).</p>)}
+        : <p className="hint pflog-wait">{tr('The flight log starts when the project reaches its second quarter ({date} is the end of this one).', { date: fmtDate(legOf(new Date()).end, { day: 'numeric', month: 'short' }) })}</p>)}
       <div className="tabs">{tabBtn('notebook', 'note', 'Notebook')}{tabBtn('list', 'list', 'List')}{tabBtn('board', 'board', 'Board')}{tabBtn('calendar', 'calendar', 'Calendar')}
 </div>
       {tab === 'notebook'
@@ -155,7 +156,7 @@ function Notebook({ p, tasks, members, onTasks }: { p: ProjectFull; tasks: TaskF
   const adding = useRef(false);
   async function add() {
     if (adding.current) return;
-    if (!text.trim()) { setMsg('Write something first.'); return; }
+    if (!text.trim()) { setMsg(tr('Write something first.')); return; }
     const body = text.trim();
     adding.current = true;
     try {
@@ -176,15 +177,15 @@ function Notebook({ p, tasks, members, onTasks }: { p: ProjectFull; tasks: TaskF
       <div>
         {editable && (
           <div className="composer">
-            <MentionArea value={text} onChange={setText} aria-label="New notebook entry" members={members} me={ws.member_id} solo={solo}
-              placeholder="What happened? Meeting notes, decisions, parameters, links. Each line can become a task later. Type @ to mention someone."
+            <MentionArea value={text} onChange={setText} aria-label={tr('New notebook entry')} members={members} me={ws.member_id} solo={solo}
+              placeholder={tr('What happened? Meeting notes, decisions, parameters, links. Each line can become a task later. Type @ to mention someone.')}
               onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!e.repeat) void add(); } }} />
             <div className="row">
-              <input type="date" className="field-in" value={date} onChange={e => setDate(e.target.value)} aria-label="Entry date" />
-              <span className="seg" role="group" aria-label="Entry type">{NOTE_KINDS.map(k =>
+              <input type="date" className="field-in" value={date} onChange={e => setDate(e.target.value)} aria-label={tr('Entry date')} />
+              <span className="seg" role="group" aria-label={tr('Entry type')}>{NOTE_KINDS.map(k =>
                 <button key={k.id} className={kind === k.id ? 'on' : ''} onClick={() => setKind(k.id)}>{k.label}</button>)}</span>
               <span className="grow" />
-              <button className="btn primary sm" disabled={busy} onClick={() => void add()}><Icon name="plus" />Add entry</button>
+              <button className="btn primary sm" disabled={busy} onClick={() => void add()}><Icon name="plus" />{tr('Add entry')}</button>
             </div>
           </div>)}
         {(error || msg) && <div className="err" style={{ margin: '8px 0' }}>{error || msg}</div>}
@@ -193,15 +194,15 @@ function Notebook({ p, tasks, members, onTasks }: { p: ProjectFull; tasks: TaskF
             if (editing?.id === n.id) return (
               <div className="entry" key={n.id}>
                 <div className="when"><input type="date" className="field-in" style={{ width: '100%' }} value={editing.entry_date} onChange={e => setEditing({ ...editing, entry_date: e.target.value })} /></div>
-                <div><MentionArea className="notes" style={{ minHeight: 120 }} value={editing.body} onChange={v => setEditing({ ...editing, body: v })} aria-label="Entry text"
+                <div><MentionArea className="notes" style={{ minHeight: 120 }} value={editing.body} onChange={v => setEditing({ ...editing, body: v })} aria-label={tr('Entry text')}
                   members={members} me={ws.member_id} solo={solo} />
                   <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                     <select className="field-in" value={editing.kind} onChange={e => setEditing({ ...editing, kind: e.target.value as NoteKind })}>
                       {NOTE_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
                     <span style={{ flex: 1 }} />
-                    <button className="btn sm" onClick={() => setEditing(null)}>Cancel</button>
+                    <button className="btn sm" onClick={() => setEditing(null)}>{tr('Cancel')}</button>
                     <button className="btn sm primary" disabled={busy || !editing.body.trim()}
-                      onClick={async () => { const body = editing.body.trim(); if (await run(() => updateNote(n.id, { entry_date: editing.entry_date, kind: editing.kind, body }))) { notify(n.id, n.body, body); setEditing(null); } }}>Save entry</button>
+                      onClick={async () => { const body = editing.body.trim(); if (await run(() => updateNote(n.id, { entry_date: editing.entry_date, kind: editing.kind, body }))) { notify(n.id, n.body, body); setEditing(null); } }}>{tr('Save entry')}</button>
                   </div></div>
               </div>);
             const k = NOTE_KINDS.find(x => x.id === n.kind)!;
@@ -212,44 +213,44 @@ function Notebook({ p, tasks, members, onTasks }: { p: ProjectFull; tasks: TaskF
                 <div>
                   <div className="eh">{n.kind !== 'note' && <span className="pill" style={{ ['--c' as string]: n.kind === 'decision' ? '#C8634A' : '#5B83B5' }}>{k.label}</span>}
                     {author && !solo && <span className="muted" style={{ fontSize: 12 }}>{author.display_name}</span>}<span className="grow" />
-                    {editable && <><button className="iconbtn" onClick={() => setEditing(n)} aria-label="Edit entry"><Icon name="edit" /></button>
-                      <button className="iconbtn" onClick={() => setDelId(n.id)} aria-label="Delete entry"><Icon name="trash" /></button></>}</div>
+                    {editable && <><button className="iconbtn" onClick={() => setEditing(n)} aria-label={tr('Edit entry')}><Icon name="edit" /></button>
+                      <button className="iconbtn" onClick={() => setDelId(n.id)} aria-label={tr('Delete entry')}><Icon name="trash" /></button></>}</div>
                   {delId === n.id && (
-                    <div className="confirm" style={{ marginBottom: 8 }}>Delete this entry? Tasks made from it stay.<span style={{ flex: 1 }} />
-                      <button className="btn sm" onClick={() => setDelId(null)}>Keep</button>
-                      <button className="btn sm danger" onClick={() => void run(async () => { await deleteNote(n.id); setDelId(null); })}>Delete entry</button></div>)}
+                    <div className="confirm" style={{ marginBottom: 8 }}>{tr('Delete this entry? Tasks made from it stay.')}<span style={{ flex: 1 }} />
+                      <button className="btn sm" onClick={() => setDelId(null)}>{tr('Keep')}</button>
+                      <button className="btn sm danger" onClick={() => void run(async () => { await deleteNote(n.id); setDelId(null); })}>{tr('Delete entry')}</button></div>)}
                   {n.body.split('\n').map((line, i) => {
                     if (!line.trim()) return <div key={i} style={{ height: '.6em' }} />;
                     const t = tasks.find(x => x.source_note_id === n.id && x.source_line === i);
                     return (
                       <div className="nline" key={i}><span className="tx"><MentionText text={line} members={members} /></span>
-                        {t ? <button className={`linked ${t.status === 'done' ? 'done' : ''}`} onClick={() => ui.openTask(t.id)}><Icon name="check" />{t.status === 'done' ? 'Task done' : 'Task'}</button>
-                          : editable && <button className="mkt" onClick={() => void lineTask(n, i, line)}><Icon name="arrow" />Make task</button>}
+                        {t ? <button className={`linked ${t.status === 'done' ? 'done' : ''}`} onClick={() => ui.openTask(t.id)}><Icon name="check" />{t.status === 'done' ? tr('Task done') : tr('Task')}</button>
+                          : editable && <button className="mkt" onClick={() => void lineTask(n, i, line)}><Icon name="arrow" />{tr('Make task')}</button>}
                       </div>);
                   })}
                   <div className="ecomm">
                     <button className="linkbtn" aria-expanded={threads.has(n.id)} onClick={() => toggleThread(n.id)}><Icon name="chat" />
-                      {counts[n.id] ? `${counts[n.id]} comment${counts[n.id] > 1 ? 's' : ''}` : 'Comment'}{threads.has(n.id) ? ' · hide' : ''}</button>
+                      {counts[n.id] ? tn(counts[n.id], '{n} comment', '{n} comments') : tr('Comment')}{threads.has(n.id) ? ` · ${tr('hide')}` : ''}</button>
                     {threads.has(n.id) && <CommentThread target={{ note_id: n.id }} autoFocus={!counts[n.id]} onCount={c => setCounts(s => ({ ...s, [n.id]: c }))} />}
                   </div>
                 </div>
               </div>);
           })}
-          {notes && entries.length === 0 && <div className="empty">{q ? 'No entries match the search.' : 'No entries yet. The notebook keeps the story of the project: what was discussed, what was decided and why.'}</div>}
+          {notes && entries.length === 0 && <div className="empty">{q ? tr('No entries match the search.') : tr('No entries yet. The notebook keeps the story of the project: what was discussed, what was decided and why.')}</div>}
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div className="side-card"><h3>Open tasks</h3>
+        <div className="side-card"><h3>{tr('Open tasks')}</h3>
           {open.map(t => { const d = dueLabel(t.due_date); return (
-            <button key={t.id} className="mini" onClick={() => ui.openTask(t.id)}><span className="t">{t.title || 'Untitled task'}</span>
+            <button key={t.id} className="mini" onClick={() => ui.openTask(t.id)}><span className="t">{t.title || tr('Untitled task')}</span>
               <span className={`mono ${d.cls}`} style={{ fontSize: 12 }}>{d.text}</span></button>); })}
-          {open.length === 0 && <span className="muted">None</span>}
-          <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={onTasks}>All tasks <Icon name="arrow" /></button></div>
-        <div className="side-card"><h3>Decisions</h3>
+          {open.length === 0 && <span className="muted">{tr('None')}</span>}
+          <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={onTasks}>{tr('All tasks')} <Icon name="arrow" /></button></div>
+        <div className="side-card"><h3>{tr('Decisions')}</h3>
           {decisions.map(n => (
             <button key={n.id} className="mini" onClick={() => document.getElementById(`entry-${n.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><span className="t">{n.body.split('\n').filter(Boolean).slice(-1)[0] ?? ''}</span>
               <span className="mono muted" style={{ fontSize: 12 }}>{fmtDate(n.entry_date)}</span></button>))}
-          {decisions.length === 0 && <span className="muted">Entries labelled Decision collect here.</span>}</div>
+          {decisions.length === 0 && <span className="muted">{tr('Entries labelled Decision collect here.')}</span>}</div>
       </div>
     </div>
   );
