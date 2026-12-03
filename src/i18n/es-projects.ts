@@ -66,5 +66,9 @@ export const ES_PROJECTS: Record<string, string> = {
   'The image replaces the symbol everywhere the project appears.': 'La imagen sustituye al símbolo en todos los sitios donde aparece el proyecto.',
   'A logo or photo instead of a symbol: PNG, JPG, GIF, WebP, SVG and more. The whole image is kept.': 'Un logotipo o una foto en lugar de un símbolo: PNG, JPG, GIF, WebP, SVG y más. Se conserva la imagen entera.',
   'Delete this project? Its tasks stay, without a project. Its notebook entries are deleted.': '¿Eliminar este proyecto? Sus tareas se quedan, sin proyecto. Las entradas de su cuaderno se eliminan.',
+  'Members see the whole project: all its tasks and its notebook. Guests can look but not change anything.': 'Las personas del proyecto lo ven entero: todas sus tareas y su cuaderno. Las invitadas pueden mirar, pero no cambiar nada.',
+  'Tick the goals this project supports. Leave all unticked if it stands on its own.': 'Marca los objetivos a los que sirve este proyecto. Déjalos todos sin marcar si va por libre.',
+  'Everyone in a team you tick becomes a member, including people who join the team later.': 'Todas las personas de un equipo que marques entran en el proyecto, incluidas las que se unan al equipo más tarde.',
+  'Tasks in this project inherit these values unless a task sets its own.': 'Las tareas de este proyecto heredan estos valores, salvo que una tarea tenga los suyos.',
   'Delete project': 'Eliminar proyecto', 'Create project': 'Crear proyecto',
 };

@@ -134,7 +134,7 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
             <select id="pm-owner" className="field-in" style={{ width: '100%' }} value={d.owner_member_id ?? ''} onChange={e => set({ owner_member_id: e.target.value || null })}>
               {(lists?.members ?? []).filter(m => m.access !== 'guest').map(m => <option key={m.id} value={m.id}>{m.display_name}</option>)}</select></div><div /></div>
           <div><span className="lbl">{tr('Members')}</span>
-            {hint('Members see the whole project: all its tasks and its notebook. Guests can look but not change anything.')}
+            {hint(tr('Members see the whole project: all its tasks and its notebook. Guests can look but not change anything.'))}
             <div className="pplpick">
               {(lists?.members ?? []).filter(m => m.id !== d.owner_member_id).map(m => (
                 <button key={m.id} type="button" className={`pp ${d.member_ids.includes(m.id) ? 'on' : ''}`} aria-pressed={d.member_ids.includes(m.id)} onClick={() => toggle('member_ids', m.id)}>
@@ -142,7 +142,7 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
               {lists && lists.members.filter(m => m.id !== d.owner_member_id).length === 0 && <span className="hint">{tr('No one else in the workspace yet. Invite people from the Team tab.')}</span>}
             </div></div></>}
           <div><span className="lbl">{tr('Part of goals')} <span className="muted">{tr('· optional')}</span></span>
-            {hint('Tick the goals this project supports. Leave all unticked if it stands on its own.')}
+            {hint(tr('Tick the goals this project supports. Leave all unticked if it stands on its own.'))}
             <div className="pplpick">
               {(lists?.goals ?? []).filter(g => !g.parent_id).flatMap(g => [g, ...(lists?.goals ?? []).filter(k => k.parent_id === g.id)]).map(g => (
                 <button key={g.id} type="button" className={`pp ${d.goal_ids.includes(g.id) ? 'on' : ''}`} aria-pressed={d.goal_ids.includes(g.id)} onClick={() => toggle('goal_ids', g.id)}>
@@ -150,7 +150,7 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
               {lists && lists.goals.length === 0 && <span className="hint">{tr('No goals yet. They will be created in Strategy.')}</span>}
             </div></div>
           {!solo && <div><span className="lbl">{tr('Shared with teams')}</span>
-            {hint('Everyone in a team you tick becomes a member, including people who join the team later.')}
+            {hint(tr('Everyone in a team you tick becomes a member, including people who join the team later.'))}
             <div className="pplpick">
               {(lists?.teams ?? []).map(t => (
                 <button key={t.id} type="button" className={`pp ${d.team_ids.includes(t.id) ? 'on' : ''}`} aria-pressed={d.team_ids.includes(t.id)} onClick={() => toggle('team_ids', t.id)}>
@@ -158,7 +158,7 @@ export function ProjectDialog({ project, kind, count, onClose, onSaved, onDelete
               {lists && lists.teams.length === 0 && <span className="hint">{tr('No teams yet. They will be created in the Team tab.')}</span>}
             </div></div>}
           {lens.dims.length > 0 && <div><span className="lbl">{tr('Default dimensions')}</span>
-            {hint('Tasks in this project inherit these values unless a task sets its own.')}
+            {hint(tr('Tasks in this project inherit these values unless a task sets its own.'))}
             <div className="row2">{lens.dims.map(dm => (
               <div key={dm.id}><label className="hint" htmlFor={`pd-${dm.id}`} style={{ display: 'block', marginBottom: 4 }}>{dm.name}</label>
                 <select id={`pd-${dm.id}`} className="field-in" style={{ width: '100%' }} value={defs[dm.id] ?? ''} onChange={e => setDefs({ ...defs, [dm.id]: e.target.value || null })}>
