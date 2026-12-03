@@ -1,4 +1,5 @@
 import { toBlob } from 'html-to-image';
+import { loc } from './i18n';
 
 /**
  * Pictures of parts of the screen (the "Who works on what" table, a person card) for documents, slides and emails.
@@ -24,7 +25,7 @@ function lightVars(): [string, string][] {
   return [...out];
 }
 
-const longDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const longDate = () => new Date().toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 export async function snapshot(el: HTMLElement, o: { title?: string; width?: number } = {}): Promise<Blob> {
   const box = document.createElement('div');

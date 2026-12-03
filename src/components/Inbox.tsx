@@ -6,6 +6,7 @@ import { useUI } from '../lib/ui';
 import type { Member } from '../lib/types';
 import { Avatar, Icon } from './Logo';
 import { CommentBody } from './Comments';
+import { loc } from '../lib/i18n';
 
 const WHY: Record<InboxItem['why'], string> = { mention: 'mentioned you', yours: 'commented on your task', thread: 'replied', help: 'offered to help with', answer: 'answered your offer of help with' };
 
@@ -99,7 +100,7 @@ export function Inbox() {
                       <span className="iact" onClick={e => e.stopPropagation()}>
                         <button className="btn sm primary" onClick={() => void answer(i, true)}><Icon name="check" />Accept</button>
                         <button className="btn sm ghost" onClick={() => void answer(i, false)}>No thanks</button></span>)}
-                    <span className="it">{new Date(i.c.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="it">{new Date(i.c.created_at).toLocaleString(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                   </span>
                 </div>);
             })}

@@ -2,6 +2,7 @@ import { todayISO } from './data';
 import { parseISO } from './format';
 import type { Project, Task } from './types';
 import { daysSince, judge, overdueOf, STATUS, type Tone, type Verdict } from './status';
+import { loc } from './i18n';
 
 export type { Tone } from './status';
 /** A project's status: label, colour and tone for the dot, and why (for the tooltip). */
@@ -55,4 +56,4 @@ export function weeklyDone(tasks: Task[], n = 12): number[] {
   return out;
 }
 
-export const fmtDate = (s: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => parseISO(s).toLocaleDateString('en-GB', o);
+export const fmtDate = (s: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => parseISO(s).toLocaleDateString(loc(), o);

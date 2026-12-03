@@ -15,6 +15,7 @@ import { PeriodPicker } from '../components/PeriodPicker';
 import { periodName, range as periodRange, taskDay, type Period } from '../lib/period';
 import { NO_PROJECT_COLOR, ProjectChip } from '../components/ProjectChip';
 import { projectHref } from './Projects';
+import { loc } from '../lib/i18n';
 
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const monday = (d: Date) => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7));
@@ -26,7 +27,7 @@ const OLD: Record<string, Period['kind']> = { this_week: 'thisWeek', last_week: 
   last_30: 'last30', this_q: 'thisQuarter', last_q: 'lastQuarter', this_year: 'thisYear', last_year: 'lastYear' };
 function fmtRange(a: string, b: string) {
   const A = parseISO(a), B = parseISO(b), sy = A.getFullYear() === B.getFullYear();
-  return `${A.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(sy ? {} : { year: 'numeric' }) })} – ${B.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  return `${A.toLocaleDateString(loc(), { day: 'numeric', month: 'short', ...(sy ? {} : { year: 'numeric' }) })} – ${B.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' })}`;
 }
 
 interface RV { period?: Period; preset?: string; from?: string; to?: string; months?: number; week?: boolean; inc: boolean | null; dims?: string[]; sumMode?: 'written' | 'list'; allDone?: boolean }

@@ -13,6 +13,7 @@ import { snapshot } from '../lib/snapshot';
 import { AvStack, projectHref } from './Projects';
 import { loadDaysOff, type DayOff, type DaysOffData } from '../lib/holidays';
 import { DaysOffDialog, HolidaysDialog, HolidaysOverview } from '../components/Holidays';
+import { loc } from '../lib/i18n';
 
 type Role = 'owner' | 'member' | 'team';
 
@@ -118,7 +119,7 @@ function PersonCard({ m, me, teams, tasks, projects, roleIn, onTeam, onEdit, onR
 }) {
   const todayK = new Date().toISOString().slice(0, 10);
   const now = off.find(o => o.start_day <= todayK && o.end_day >= todayK), next = off.filter(o => o.start_day > todayK).sort((a, b) => a.start_day.localeCompare(b.start_day))[0];
-  const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
   const range = (o: DayOff) => o.start_day === o.end_day ? short(o.start_day) : `${short(o.start_day)} – ${short(o.end_day)}`;
   const mine = tasks.filter(t => t.assignee_member_id === m.id), open = mine.filter(t => t.status !== 'done');
   const d30 = mine.filter(t => t.status === 'done' && t.completed_at && diffDays(t.completed_at) >= -30);

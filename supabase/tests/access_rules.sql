@@ -568,4 +568,21 @@ insert into days_off (workspace_id, member_id, start_day, end_day) select worksp
 select pg_temp.check((select count(*) from days_off) = 3, 'a guest marks her own days off too');
 reset role;
 
+-- Language: each person sets only their own, and only Spanish or English
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000b');
+select set_my_language('es');
+reset role;
+select pg_temp.check((select language from profiles where id = '00000000-0000-0000-0000-00000000000b') = 'es', 'a person saves their language');
+select pg_temp.check((select language from profiles where id = '00000000-0000-0000-0000-00000000000a') is null, 'saving a language changes nobody else''s');
+set role authenticated;
+do $$ begin
+  begin perform set_my_language('fr'); raise exception 'FAILED: an unknown language was accepted';
+  exception when raise_exception then
+    if sqlerrm like 'FAILED%' then raise; end if;
+    raise notice 'ok  only Spanish or English can be chosen';
+  end;
+end $$;
+reset role;
+
 select 'ALL ACCESS TESTS PASSED' as result;

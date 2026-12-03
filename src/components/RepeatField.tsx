@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { describe, isoDow, nextDue, presetOf, presets, type Repeat, type RepeatUnit } from '../lib/repeat';
 import { todayISO } from '../lib/data';
 import { Icon } from './Logo';
+import { loc } from '../lib/i18n';
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const fmt = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const fmt = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** The Repeat choice in the task panel: quick choices, or a custom rule set in a small dialog. */
 export function RepeatField({ rule, due, done, disabled, onChange }: { rule: Repeat | null; due: string | null; done: boolean; disabled: boolean; onChange: (r: Repeat | null) => void }) {

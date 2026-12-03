@@ -8,6 +8,7 @@ import {
   type Backup, type BackupSummary, type ImportResult, type ReadResult, type Tables, type WsData,
 } from '../lib/transfer';
 import { Icon } from './Logo';
+import { loc } from '../lib/i18n';
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -134,7 +135,7 @@ export function DataDialog({ onClose }: { onClose: () => void }) {
               <button className="btn sm" disabled={!!busy} onClick={() => bkInput.current?.click()}>Restore a backup…</button>
               <input ref={bkInput} type="file" hidden accept=".json,application/json" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void chooseBackup(f); }} /></div>
             {rest && <div className="impbox">
-              <span>Backup of <b>{rest.summary.name}</b>, saved {new Date(rest.summary.exported).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}:
+              <span>Backup of <b>{rest.summary.name}</b>, saved {new Date(rest.summary.exported).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })}:
                 {' '}{rest.summary.counts.filter(([, n]) => n).map(([w, n]) => `${n} ${w}`).join(', ') || 'empty'}.</span>
               <div><label className="lbl" htmlFor="rs-name">Name of the new workspace</label>
                 <input id="rs-name" className="field-in" style={{ width: '100%' }} value={rest.name} maxLength={80} onChange={e => setRest({ ...rest, name: e.target.value })} /></div>

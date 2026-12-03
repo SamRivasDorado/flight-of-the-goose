@@ -1,3 +1,4 @@
+import { loc } from './i18n';
 /**
  * Recurring tasks. A repeating task carries a rule; when it is completed, the next one is created
  * (by the database, so it works however the task is completed) with the next due date, the same
@@ -76,10 +77,10 @@ export function describe(r: Repeat, due?: string | null): string {
     case 'weekday': s = 'Every weekday (Mon–Fri)'; break;
     case 'week': s = each('week', 'weeks') + (r.days?.length ? ` on ${[...r.days].sort((a, b) => a - b).map(x => DOW[x - 1]).join(', ')}` : ''); break;
     case 'month': { const dom = r.dom ?? (due ? day(due).getDate() : null); s = each('month', 'months') + (dom ? ` on the ${ord(dom)}` : ''); break; }
-    case 'year': s = each('year', 'years') + (due ? ` on ${day(due).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''); break;
+    case 'year': s = each('year', 'years') + (due ? ` on ${day(due).toLocaleDateString(loc(), { day: 'numeric', month: 'short' })}` : ''); break;
   }
   if (r.from === 'done') s += ', counted from when it is done';
-  if (r.until) s += `, until ${day(r.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  if (r.until) s += `, until ${day(r.until).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' })}`;
   if (r.left != null) s += r.left <= 1 ? ', this is the last one' : `, this one and ${r.left - 1} more`;
   return s;
 }
@@ -93,7 +94,7 @@ export function presets(due: string | null): [string, string, Repeat][] {
     ['weekly', `Every week on ${DOW[dow - 1]}`, { unit: 'week', every: 1, days: [dow], from: 'due' }],
     ['biweekly', `Every 2 weeks on ${DOW[dow - 1]}`, { unit: 'week', every: 2, days: [dow], from: 'due' }],
     ['monthly', `Every month on the ${ord(d.getDate())}`, { unit: 'month', every: 1, dom: d.getDate(), from: 'due' }],
-    ['yearly', `Every year on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, { unit: 'year', every: 1, from: 'due' }],
+    ['yearly', `Every year on ${d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' })}`, { unit: 'year', every: 1, from: 'due' }],
   ];
 }
 

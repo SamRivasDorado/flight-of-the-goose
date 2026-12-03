@@ -8,7 +8,7 @@ import { useLocalPref, useUI } from '../lib/ui';
 import { useLens } from '../lib/lens';
 import { forgetDrill, peekDrill, type Drill } from '../lib/drill';
 import { OptPill } from '../components/Lens';
-import { byDue, diffDays, dueLabel, firstName, hrs, parseISO } from '../lib/format';
+import { byDue, cap, diffDays, dueLabel, firstName, hrs, parseISO } from '../lib/format';
 import { Avatar, Icon, type IconName } from '../components/Logo';
 import { NO_PROJECT_COLOR, ProjectChip } from '../components/ProjectChip';
 import { GoalTag } from '../components/GoalTag';
@@ -16,6 +16,7 @@ import { describe, nextDue } from '../lib/repeat';
 import { goalOption, goalTree, tagOf, taskGoals } from '../lib/goaltag';
 import { holidayMap, loadDaysOff, offMap, type DaysOffData } from '../lib/holidays';
 import { HolidaysDialog, useHiddenCalendars } from '../components/Holidays';
+import { loc } from '../lib/i18n';
 
 type Tab = 'list' | 'board' | 'calendar';
 type Group = string; // 'due' | 'project' | a dimension id
@@ -309,7 +310,7 @@ function CalendarView({ c, tools }: { c: Ctx; tools: React.ReactNode }) {
   const warnFor = (t: TaskFull, k: string) => [
     ...(hol.get(k) ?? []).map(h => `${h.name} (${h.calendar})`),
     ...(offs.get(k) ?? []).filter(o => o.member_id === t.assignee_member_id).map(() => `${c.members.find(m => m.id === t.assignee_member_id)?.display_name ?? 'The assignee'} is away`)];
-  const dayName = (k: string) => parseISO(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayName = (k: string) => parseISO(k).toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' });
   async function copyTo(t: TaskFull, k: string) {
     try { await copyTask(ws.workspace_id, ws.member_id, t, k); setNote(`Copied “${t.title || 'Untitled task'}” to ${dayName(k)}.`); ui.changed(); }
     catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
@@ -327,7 +328,8 @@ function CalendarView({ c, tools }: { c: Ctx; tools: React.ReactNode }) {
   const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
   const start = new Date(month); start.setDate(1 - ((month.getDay() - weekStart + 7) % 7));
   const end = new Date(last); end.setDate(last.getDate() + ((weekStart + 6 - last.getDay() + 7) % 7));
-  const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // Sun…Sat in the chosen language (4 Jan 2026 was a Sunday)
+  const names = Array.from({ length: 7 }, (_, i) => cap(new Date(2026, 0, 4 + i).toLocaleDateString(loc(), { weekday: 'short' }).replace('.', '')));
   const today = todayISO();
   const days: Date[] = [];
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(new Date(d));
@@ -367,12 +369,12 @@ function CalendarView({ c, tools }: { c: Ctx; tools: React.ReactNode }) {
         <button className="iconbtn" onClick={() => shift(-1)} aria-label="Previous month"><Icon name="left" /></button>
         <button className="btn sm" onClick={() => shift(0)}>Today</button>
         <button className="iconbtn" onClick={() => shift(1)} aria-label="Next month"><Icon name="right" /></button>
-        <span className="month">{month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span><span className="grow" />
+        <span className="month">{cap(month.toLocaleDateString(loc(), { month: 'long', year: 'numeric' }))}</span><span className="grow" />
         {solo && <button className="btn sm ghost" onClick={() => setHolOpen(true)} title="Holidays shown in the calendar"><Icon name="calendar" />Holidays</button>}
         <label className="chk" title="When you drag a task to another day"><input type="checkbox" checked={askOn} onChange={e => setAskOn(e.target.checked)} />Ask to move or copy</label>
         <span className="seg" role="group" aria-label="Week starts on">
-          <button className={weekStart === 0 ? 'on' : ''} onClick={() => setWeekStart(0)}>Sun</button>
-          <button className={weekStart === 1 ? 'on' : ''} onClick={() => setWeekStart(1)}>Mon</button></span>
+          <button className={weekStart === 0 ? 'on' : ''} onClick={() => setWeekStart(0)}>{names[0]}</button>
+          <button className={weekStart === 1 ? 'on' : ''} onClick={() => setWeekStart(1)}>{names[1]}</button></span>
         {tools}
       </div>
       {note && <div className="note" style={{ marginBottom: 10 }}>{note}</div>}
@@ -393,9 +395,9 @@ function CalendarView({ c, tools }: { c: Ctx; tools: React.ReactNode }) {
           return (
             <div key={k} className={`day ${d.getMonth() !== month.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''} ${drop.over === k ? 'over' : ''} ${hd ? 'hol' : ''}`}
               style={hd ? { ['--hc' as string]: new Set(hd.map(h => h.calendar)).size > 1 ? HOL_CLASH : hd[0].color } : undefined} {...(c.editable ? drop.props(k) : {})}>
-              <div className="dn"><b>{d.getDate() === 1 ? `${d.toLocaleDateString('en-GB', { month: 'short' })} ` : ''}{d.getDate()}</b>
+              <div className="dn"><b>{d.getDate() === 1 ? `${d.toLocaleDateString(loc(), { month: 'short' })} ` : ''}{d.getDate()}</b>
                 {od.length > 0 && <span className="offav" title={`Away: ${od.map(m => m.display_name).join(', ')}`}>{od.slice(0, 3).map(m => <Avatar key={m.id} m={m} size="xs" />)}{od.length > 3 && <i>+{od.length - 3}</i>}</span>}
-                {c.editable && <button className="add" aria-label={`Add task on ${parseISO(k).toLocaleDateString('en-GB')}`} onClick={() => void c.add({ due_date: k })}><Icon name="plus" /></button>}</div>
+                {c.editable && <button className="add" aria-label={`Add task on ${parseISO(k).toLocaleDateString(loc())}`} onClick={() => void c.add({ due_date: k })}><Icon name="plus" /></button>}</div>
               {hd && <div className="holname" title={hd.map(h => `${h.name} (${h.calendar})`).join('\n')}>{hd[0].name}{hd.length > 1 ? ` +${hd.length - 1}` : ''}</div>}
               {shown}
               {shown.length < all.length && <button className="daymore" aria-haspopup="dialog"
@@ -404,7 +406,7 @@ function CalendarView({ c, tools }: { c: Ctx; tools: React.ReactNode }) {
         })}
       </div></div>
       {holOpen && away.data && <HolidaysDialog data={away.data} onClose={() => setHolOpen(false)} onSaved={() => { setHolOpen(false); ui.changed(); }} />}
-      {more && <DayMore el={more.el} title={parseISO(more.k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} onClose={() => setMore(null)}>
+      {more && <DayMore el={more.el} title={parseISO(more.k).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' })} onClose={() => setMore(null)}>
         {[...c.tasks.filter(t => t.due_date === more.k && (c.showDone || t.status !== 'done')).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')).map(t => chipOf(t, () => setMore(null))),
           ...(ghosts.get(more.k) ?? []).map(t => ghostOf(t, () => setMore(null)))]}
       </DayMore>}
@@ -458,7 +460,7 @@ function DropAsk({ a, onMove, onCopy, onClose }: { a: { t: TaskFull; date: strin
     addEventListener('keydown', key); addEventListener('mousedown', click);
     return () => { removeEventListener('keydown', key); removeEventListener('mousedown', click); };
   }, [onClose]);
-  const when = parseISO(a.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const when = parseISO(a.date).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
   return createPortal(
     <div ref={ref} className="dropask" role="dialog" aria-label="Move or copy task" style={pos}>
       <div className="dq">“{a.t.title || 'Untitled task'}” to <b>{when}</b></div>

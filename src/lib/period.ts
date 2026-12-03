@@ -4,6 +4,7 @@
  * (or the day it was created, if it has none). Hours sit on tasks, so they follow the same rule.
  */
 import type { Task } from './types';
+import { loc } from './i18n';
 
 export type PeriodKind = 'thisWeek' | 'lastWeek' | 'last7' | 'last30' | 'last90' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'lastQuarter'
   | 'thisYear' | 'lastYear' | 'all' | 'custom';
@@ -56,7 +57,7 @@ export const inRange = (s: string, r: { from: string; to: string }) => !!s && s 
 /** "1 Jul – 30 Sep 2026" */
 export function rangeLabel(r: { from: string; to: string }) {
   const a = day(r.from), b = day(r.to), same = a.getFullYear() === b.getFullYear();
-  const f = (d: Date, yr: boolean) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(yr ? { year: 'numeric' } : {}) });
+  const f = (d: Date, yr: boolean) => d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', ...(yr ? { year: 'numeric' } : {}) });
   return r.from === r.to ? f(a, true) : `${f(a, !same)} – ${f(b, true)}`;
 }
 
@@ -70,12 +71,12 @@ export function buckets(r: { from: string; to: string }): { label: string; from:
   if (byWeek(r)) {
     for (let s = addDays(a, -((a.getDay() + 6) % 7)); s <= b && out.length < 30; s = addDays(s, 7)) {
       const e = addDays(s, 6);
-      out.push({ label: s.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), from: iso(s < a ? a : s), to: iso(e > b ? b : e) });
+      out.push({ label: s.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }), from: iso(s < a ? a : s), to: iso(e > b ? b : e) });
     }
   } else {
     for (let s = new Date(a.getFullYear(), a.getMonth(), 1); s <= b && out.length < 120; s = new Date(s.getFullYear(), s.getMonth() + 1, 1)) {
       const e = new Date(s.getFullYear(), s.getMonth() + 1, 0);
-      out.push({ label: s.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }), from: iso(s < a ? a : s), to: iso(e > b ? b : e) });
+      out.push({ label: s.toLocaleDateString(loc(), { month: 'short', year: '2-digit' }), from: iso(s < a ? a : s), to: iso(e > b ? b : e) });
     }
   }
   return out;

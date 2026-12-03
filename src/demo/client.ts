@@ -284,6 +284,11 @@ function rpc(fn: string, a: Row = {}): Res {
       persist();
       return { data: null, error: null };
     }
+    case 'set_my_language': {
+      if (a.p_lang !== 'en' && a.p_lang !== 'es') return fail('Unknown language.');
+      profile.language = a.p_lang; persist();
+      return { data: null, error: null };
+    }
     case 'resend_invitation': return { data: null, error: null };
     case 'send_test_email': return { data: 'demo', error: null };   // the prototype sends no email
     default: return fail(`function ${fn} does not exist in the prototype`);

@@ -4,17 +4,18 @@ import { addComment, deleteComment, listComments, listMembers, noCommentsTable, 
 import { useSolo } from '../lib/solo';
 import { canEdit, type Comment, type Member } from '../lib/types';
 import { Avatar } from './Logo';
+import { loc } from '../lib/i18n';
 
 /** Lets the inbox and comment counts know something changed. */
 export const commentsChanged = () => window.dispatchEvent(new Event('goose:comments'));
 
 const when = (iso: string) => {
   const d = new Date(iso), today = new Date();
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
   if (d.toDateString() === today.toDateString()) return `today ${time}`;
   const y = new Date(today); y.setDate(y.getDate() - 1);
   if (d.toDateString() === y.toDateString()) return `yesterday ${time}`;
-  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })} ${time}`;
+  return `${d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })} ${time}`;
 };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

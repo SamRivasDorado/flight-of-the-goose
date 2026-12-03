@@ -12,6 +12,7 @@ import { diffDays, hrs, parseISO } from '../lib/format';
 import { Icon } from '../components/Logo';
 import { NO_PROJECT_COLOR } from '../components/ProjectChip';
 import { openDrill } from '../lib/drill';
+import { loc } from '../lib/i18n';
 
 type By = string; // 'project' | 'status' | 'month' | a dimension id
 type ChartType = 'doughnut' | 'pie' | 'bar' | 'hbar';
@@ -35,7 +36,7 @@ function aggregate(cfg: Cfg, tasks: Task[], projects: Project[], lens: ReturnTyp
     else if (cfg.by === 'status') { const s = STATUSES.find(x => x.id === t.status)!; add(s.id, s.label, s.color, t); }
     else if (cfg.by !== 'month') { const d = lens.dims.find(x => x.id === cfg.by); if (!d) return; const o = d.options.find(x => x.id === lens.eff(t, d.id).option); add(o ? o.id : '_', o ? o.label : 'Not set', o ? o.color : NO_PROJECT_COLOR, t); }
     else if (!t.due_date) add('_', 'No date', NO_PROJECT_COLOR, t, '9999');
-    else { const k = t.due_date.slice(0, 7); add(k, parseISO(`${k}-01`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }), '#6B9160', t, k); }
+    else { const k = t.due_date.slice(0, 7); add(k, parseISO(`${k}-01`).toLocaleDateString(loc(), { month: 'short', year: '2-digit' }), '#6B9160', t, k); }
   });
   const out = [...m.values()].filter(d => d.value > 0);
   out.sort(cfg.by === 'month' ? (a, b) => (a.order! < b.order! ? -1 : 1) : (a, b) => b.value - a.value);

@@ -14,6 +14,7 @@ import { resolveStatuses } from '../lib/legs';
 import { projectHref } from './Projects';
 import { colorOf } from '../lib/goaltag';
 import { GoalFlag, GoalIcon } from '../components/Geese';
+import { loc } from '../lib/i18n';
 
 type Zoom = 'weeks' | 'months' | 'quarters';
 /** Pixels per day, and how many days to show before and after today (as in the prototype). */
@@ -75,8 +76,8 @@ export function Timeline() {
   for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     const px = x(todayISO(d)); if (px < -40) continue;
     if (!q || d.getMonth() % 3 === 0) head.push(<span key={`m${px}`} className="mlab" style={{ left: Math.max(0, px), height: q ? 38 : 20 }}>
-      {d.toLocaleDateString('en-GB', q ? { month: 'short', year: 'numeric' } : { month: 'long', ...(d.getMonth() === 0 || px < 5 ? { year: 'numeric' } : {}) })}{q ? ` · Q${d.getMonth() / 3 + 1}` : ''}</span>);
-    if (q) head.push(<span key={`q${px}`} className="wlab" style={{ left: px }}>{d.toLocaleDateString('en-GB', { month: 'short' })}</span>);
+      {d.toLocaleDateString(loc(), q ? { month: 'short', year: 'numeric' } : { month: 'long', ...(d.getMonth() === 0 || px < 5 ? { year: 'numeric' } : {}) })}{q ? ` · Q${d.getMonth() / 3 + 1}` : ''}</span>);
+    if (q) head.push(<span key={`q${px}`} className="wlab" style={{ left: px }}>{d.toLocaleDateString(loc(), { month: 'short' })}</span>);
   }
   if (!q) for (let d = new Date(start); d < end; d = addDays(d, 7)) {
     const fri = addDays(d, 4), wk = zoom === 'weeks';

@@ -16,6 +16,7 @@ import { DataDialog } from '../components/DataDialog';
 import { Inbox, openNoteComments } from '../components/Inbox';
 import { APP_NAME, DEFAULT_PALETTE, PALETTES } from '../config';
 import { Icon, Logo } from '../components/Logo';
+import { t } from '../lib/i18n';
 import { Projects } from '../pages/Projects';
 import { ProjectPage } from '../pages/ProjectPage';
 import { Tasks } from '../pages/Tasks';
@@ -45,11 +46,11 @@ export function App() {
 
 function SignedInGate() {
   const { session, loading, error, current, profile, recovering } = useSession();
-  if (loading) return <div className="auth"><span className="muted">Loading…</span></div>;
+  if (loading) return <div className="auth"><span className="muted">{t('Loading…')}</span></div>;
   if (!session) return <Login />;
   if (recovering) return <SetNewPassword />;
-  if (error) return <div className="auth"><div className="authbox"><b>Something went wrong</b><span className="err">{error}</span></div></div>;
-  if (!current) return <div className="auth"><span className="muted">Opening your workspace…</span></div>;
+  if (error) return <div className="auth"><div className="authbox"><b>{t('Something went wrong')}</b><span className="err">{error}</span></div></div>;
+  if (!current) return <div className="auth"><span className="muted">{t('Opening your workspace…')}</span></div>;
   if (profile && !profile.setup_done) return <Welcome />;
   return <UIProvider><SoloProvider><LensProvider><Shell /></LensProvider></SoloProvider></UIProvider>;
 }
@@ -83,20 +84,20 @@ function Shell() {
     return () => removeEventListener('hashchange', follow);
   }, [current, workspaces, switchWorkspace, ui]);
   const navl = (p: Page, label: string, ic: Parameters<typeof Icon>[0]['name']) =>
-    <a key={p} href={`#/${p}`} className={`navl ${page === p || (p === 'projects' && page === 'project') ? 'on' : ''}`}><Icon name={ic} />{label}</a>;
+    <a key={p} href={`#/${p}`} className={`navl ${page === p || (p === 'projects' && page === 'project') ? 'on' : ''}`}><Icon name={ic} />{t(label)}</a>;
 
   return (
     <div className="app">
       <header>
         <div className="bar gut">
-          <button className="brand" onClick={() => setHelp(h => !h)} title={`${APP_NAME} help`} aria-label={`${APP_NAME} help`}><Logo />{APP_NAME}</button>
+          <button className="brand" onClick={() => setHelp(h => !h)} title={t('{app} help', { app: APP_NAME })} aria-label={t('{app} help', { app: APP_NAME })}><Logo />{APP_NAME}</button>
           <nav className="nav">
             {navl(...NAV[0])}<i className="navsep" />{NAV.slice(1, 4).map(n => navl(...n))}<i className="navsep" />{NAV.slice(4).filter(n => !(solo && n[0] === 'team')).map(n => navl(...n))}
           </nav>
           <TopTools />
-          <button className="btn sm ghost" onClick={() => setHelp(h => !h)} title="Help"><Icon name="help" />Help</button>
+          <button className="btn sm ghost" onClick={() => setHelp(h => !h)} title={t('Help')}><Icon name="help" />{t('Help')}</button>
           <WorkspaceMenu />
-          <button className="btn sm ghost" onClick={() => void signOut()} title="Sign out"><Icon name="out" />Sign out</button>
+          <button className="btn sm ghost" onClick={() => void signOut()} title={t('Sign out')}><Icon name="out" />{t('Sign out')}</button>
         </div>
         <div className="stripe" aria-hidden="true"><i /><i /><i /><i /></div>
         <LensBar page={page} self={current!.access === 'member' || current!.access === 'guest'} />
@@ -137,16 +138,16 @@ function TopTools() {
   return (
     <>
       <label className="search"><Icon name="search" />
-        <input type="search" placeholder="Search tasks" aria-label="Search tasks" value={ui.q}
+        <input type="search" placeholder={t('Search tasks')} aria-label={t('Search tasks')} value={ui.q}
           onChange={e => { ui.setQ(e.target.value); if (e.target.value && !showsTasks()) location.hash = '#/tasks'; }} /></label>
-      {canEdit(ws.access) && <button className="btn primary" onClick={newTask}><Icon name="plus" />New task</button>}
+      {canEdit(ws.access) && <button className="btn primary" onClick={newTask}><Icon name="plus" />{t('New task')}</button>}
       {!solo && <Inbox key={ws.workspace_id} />}
-      {canManage(ws.access) && <button className="iconbtn databtn" title="Data: export, import and backup" aria-label="Data: export, import and backup" onClick={() => setDataOpen(true)}><Icon name="save" /></button>}
+      {canManage(ws.access) && <button className="iconbtn databtn" title={t('Data: export, import and backup')} aria-label={t('Data: export, import and backup')} onClick={() => setDataOpen(true)}><Icon name="save" /></button>}
       {dataOpen && <DataDialog onClose={() => setDataOpen(false)} />}
-      <label className="palbtn" title={`Colour palette: ${PALETTES[palette as keyof typeof PALETTES] ?? ''}`}>
+      <label className="palbtn" title={t('Colour palette: {name}', { name: t(PALETTES[palette as keyof typeof PALETTES] ?? '') })}>
         <span className="logo" aria-hidden="true"><i /><i /><i /><i /></span><Icon name="down" />
-        <select aria-label="Colour palette" value={palette} onChange={e => setPalette(e.target.value)}>
-          {Object.entries(PALETTES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>
+        <select aria-label={t('Colour palette')} value={palette} onChange={e => setPalette(e.target.value)}>
+          {Object.entries(PALETTES).map(([k, name]) => <option key={k} value={k}>{t(name)}</option>)}</select></label>
     </>
   );
 }
@@ -163,5 +164,5 @@ function SetupNeeded() {
 
 /** Shown if someone opens the Team address while solo mode is on. */
 function SoloNote() {
-  return <div className="empty">Solo mode is on, so the Team page is hidden. To work with other people, switch solo mode off in <b>Your profile</b> (your picture at the top right).</div>;
+  return <div className="empty">{t('Solo mode is on, so the Team page is hidden. To work with other people, switch solo mode off in Your profile (your picture at the top right).')}</div>;
 }
