@@ -11,7 +11,7 @@ import { PersonDialog, TeamAvatar, TeamDialog } from '../components/TeamDialogs'
 import { CopyPicture } from '../components/CopyPicture';
 import { snapshot } from '../lib/snapshot';
 import { AvStack, projectHref } from './Projects';
-import { loadDaysOff, type DayOff, type DaysOffData } from '../lib/holidays';
+import { balance, fmtDays, loadDaysOff, NO_DAYS_OFF, type DayOff, type DaysOffData } from '../lib/holidays';
 import { DaysOffDialog, HolidaysDialog, HolidaysOverview } from '../components/Holidays';
 import { loc, t as tr, tn, tx } from '../lib/i18n';
 
@@ -23,7 +23,7 @@ export function Team() {
   const isAdmin = ws.access === 'admin';
   const { data, error, reload } = useLoad(async () => {
     const [members, teams, projects, tasks, away] = await Promise.all([listMembers(ws.workspace_id), listTeams(ws.workspace_id), listProjectsFull(ws.workspace_id), listTasksFull(ws.workspace_id),
-      loadDaysOff(ws.workspace_id).catch((): DaysOffData => ({ ready: false, calendars: [], holidays: [], off: [] }))]);
+      loadDaysOff(ws.workspace_id).catch((): DaysOffData => NO_DAYS_OFF)]);
     return { members, teams, projects, tasks, away };
   }, [ws.workspace_id, ui.version]);
   const [sel, setSel] = useState<string>('all');
@@ -81,6 +81,7 @@ export function Team() {
                     && (t.assignee_member_id === m.id || t.collaborator_ids.includes(m.id)))))}
                   onTeam={setSel} onEdit={isAdmin ? () => setPersonDlg(m) : undefined}
                   off={away.off.filter(o => o.member_id === m.id)} onDaysOff={away.ready ? () => setOffFor(m) : undefined}
+                  left={away.leaveReady && (canManage(ws.access) || m.id === ws.member_id) ? balance(away, m.id, new Date().getFullYear()).left : null}
                   onResend={isAdmin && m.status === 'invited' ? () => void resend(m) : undefined} resending={resending === m.id} />))}
                 {people.length === 0 && <div className="empty">{tr('No one in this team yet.')}</div>}</div>}
           {view === 'people' && people.length > 0 && <ProjectLegend />}
@@ -89,7 +90,7 @@ export function Team() {
       {teamDlg && <TeamDialog team={teamDlg === 'new' ? null : teamDlg} members={members} count={teams.length} canDelete={isAdmin}
         onClose={() => setTeamDlg(null)} onSaved={id => { setSel(id ?? 'all'); setMsg(null); done(); }} />}
       {holOpen && <HolidaysDialog data={away} onClose={() => setHolOpen(false)} onSaved={done} />}
-      {offFor && <DaysOffDialog member={offFor} data={away} canEdit={isAdmin || offFor.id === ws.member_id} onClose={() => setOffFor(null)} onSaved={done} />}
+      {offFor && <DaysOffDialog member={offFor} data={away} canEdit={isAdmin || offFor.id === ws.member_id} canSet={canManage(ws.access)} onClose={() => setOffFor(null)} onSaved={done} />}
       {personDlg && <PersonDialog person={personDlg === 'new' ? null : personDlg} teams={teams} count={members.length}
         onClose={() => setPersonDlg(null)} onSaved={m => { setMsg(m ?? null); done(); }} />}
     </>
@@ -113,9 +114,9 @@ function TeamHero({ t, members, projects, canEdit, onEdit }: { t: Team; members:
     </header>);
 }
 
-function PersonCard({ m, me, teams, tasks, projects, roleIn, onTeam, onEdit, onResend, resending, off, onDaysOff }: {
+function PersonCard({ m, me, teams, tasks, projects, roleIn, onTeam, onEdit, onResend, resending, off, onDaysOff, left }: {
   m: Member; me: boolean; teams: Team[]; tasks: TaskFull[]; projects: ProjectFull[]; roleIn: (p: ProjectFull, id: string) => Role | null;
-  onTeam: (id: string) => void; onEdit?: () => void; onResend?: () => void; resending?: boolean; off: DayOff[]; onDaysOff?: () => void;
+  onTeam: (id: string) => void; onEdit?: () => void; onResend?: () => void; resending?: boolean; off: DayOff[]; onDaysOff?: () => void; left?: number | null;
 }) {
   const todayK = new Date().toISOString().slice(0, 10);
   const now = off.find(o => o.start_day <= todayK && o.end_day >= todayK), next = off.filter(o => o.start_day > todayK).sort((a, b) => a.start_day.localeCompare(b.start_day))[0];
@@ -149,6 +150,7 @@ function PersonCard({ m, me, teams, tasks, projects, roleIn, onTeam, onEdit, onR
       {onDaysOff && <div className="pcoff">
         <Icon name="calendar" />
         <span>{now ? <>{tx('{away} until {date}', { away: <b>{tr('Away now')}</b>, date: short(now.end_day) })}{now.note ? ` · ${now.note}` : ''}</> : next ? <>{tr('Next days off: {when}', { when: range(next) })}{next.note ? ` · ${next.note}` : ''}</> : <span className="muted">{tr('No days off planned')}</span>}</span>
+        {left != null && <span className={`pcleft nosnap ${left < 0 ? 'lvneg' : ''}`} title={tr('Holiday days left this year')}>{tn(left, '{n} day left', '{n} days left', { n: fmtDays(left) })}</span>}
         <button className="linkbtn nosnap" onClick={onDaysOff}>{me ? tr('Your days off') : tr('Days off')}</button></div>}
       <div className="pcstats">
         <div><b>{open.length}</b><span>{tr('★ tasks owned')}</span></div><div><b>{helping}</b><span>{tr('○ collaborating')}</span></div><div><b className={overdue ? 'od' : ''}>{overdue}</b><span>{tr('overdue')}</span></div>

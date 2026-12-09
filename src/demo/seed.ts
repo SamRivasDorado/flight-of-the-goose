@@ -203,13 +203,22 @@ export function makeSeed(myUid: string, myEmail: string): Record<string, Row[]> 
     const id = uid(); t.holiday_calendars.push({ id, workspace_id: ws, name, color, created_at: new Date().toISOString() });
     const pr = PRESETS.find(p => p.id === preset)!;
     for (const y of pr.years.filter(y => y <= 2027)) for (const r of pr.days(y)) t.holidays.push({ id: uid(), workspace_id: ws, calendar_id: id, day: r.day, end_day: r.end ?? null, name: r.name });
+    return id;
   };
-  t.holiday_calendars = []; t.holidays = []; t.days_off = [];
-  hcal('Comunidad de Madrid', '#D0453A', 'es-md');
-  hcal('Madrid city', '#E08A2E', 'madrid-city');
-  hcal('Egypt', '#2F8F83', 'eg');
-  const off = (who: string, a: number, b: number, note: string) => t.days_off.push({ id: uid(), workspace_id: ws, member_id: who, start_day: day(a), end_day: day(b), note, created_at: new Date().toISOString() });
-  off(omar, 3, 7, 'EAGE workshop in Paris'); off(lucia, 12, 16, 'Holiday'); off(karim, 1, 1, 'Medical appointment');
+  t.holiday_calendars = []; t.holidays = []; t.days_off = []; t.member_calendars = []; t.leave_allowances = [];
+  const madrid = hcal('Comunidad de Madrid', '#D0453A', 'es-md');
+  const city = hcal('Madrid city', '#E08A2E', 'madrid-city');
+  const egypt = hcal('Egypt', '#2F8F83', 'eg');
+  const off = (who: string, a: number, b: number, note: string, kind = 'holiday') => t.days_off.push({ id: uid(), workspace_id: ws, member_id: who, start_day: day(a), end_day: day(b), note, kind, created_at: new Date().toISOString() });
+  off(omar, 3, 7, 'EAGE workshop in Paris', 'away'); off(lucia, 12, 16, 'Holiday'); off(karim, 1, 1, 'Medical appointment', 'other');
+  off(sam, -130, -117, 'Summer holiday'); off(sam, -64, -62, 'Long weekend'); off(sam, 14, 22, 'Christmas');
+  off(elena, -125, -112, 'Summer holiday'); off(omar, -100, -91, 'Holiday'); off(lucia, -140, -126, 'Summer holiday');
+  // where each person is based, and their holiday days this year (Sam brings 2 over from last year)
+  const based = (who: string, ...cals: string[]) => cals.forEach(c => t.member_calendars.push({ member_id: who, calendar_id: c, workspace_id: ws }));
+  based(sam, madrid, city); based(lucia, madrid, city); based(elena, madrid, city); based(omar, egypt); based(karim, egypt);
+  const y = new Date().getFullYear();
+  const allow = (who: string, days: number, carried = 0) => t.leave_allowances.push({ member_id: who, workspace_id: ws, year: y, days, carried, updated_at: new Date().toISOString() });
+  allow(sam, 23, 2); allow(lucia, 23); allow(elena, 23); allow(omar, 21); allow(karim, 21);
   void tTrain; void julia;
   return t;
 }

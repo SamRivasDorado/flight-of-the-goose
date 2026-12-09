@@ -1063,3 +1063,56 @@ button.brand:hover{background:var(--bar-hi)}
 .colmenu .chk{padding:4px 2px;border-radius:6px}
 .colmenu .chk:hover{background:var(--surface-2)}
 .colmenu-h .hint,.colmenu-h .linkbtn{white-space:nowrap}
+
+/* Holidays and days off for one person (Holidays.tsx DaysOffDialog), the balance table on Team → Holidays */
+.lvhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lvyearpick{display:flex;align-items:center;gap:4px}
+.lvtiles{display:grid;grid-template-columns:repeat(4,minmax(96px,1fr));gap:8px;flex:1;min-width:300px}
+.lvtiles>div{border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;background:var(--surface)}
+.lvtiles span{font-size:12px;color:var(--muted)}
+.lvtiles b{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.2}
+.lvtiles small{font-size:11.5px;color:var(--muted)}
+.lvtiles .lvleft{border-color:color-mix(in srgb,var(--ok,#5D8C4A) 55%,var(--line));background:color-mix(in srgb,var(--ok,#5D8C4A) 9%,var(--surface))}
+.lvtiles .lvneg,.lvtable td.lvneg{color:var(--danger,#C0392B)}
+.lvtiles .lvneg{border-color:var(--danger,#C0392B)}
+.lvbased,.lvallow{display:flex;flex-direction:column;gap:6px}
+.lvallow{flex-direction:row;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.lvwarn{color:var(--warn,#B7791F)}
+.lvyear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+@media (max-width:760px){.lvyear{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lvmname{font-size:12px;font-weight:600;text-transform:capitalize;margin-bottom:3px}
+.lvgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
+.lvwd{font-size:10px;color:var(--faint);text-align:center;text-transform:uppercase}
+.lvd{font:inherit;font-size:11px;line-height:1;padding:4px 0;text-align:center;border:0;border-radius:4px;background:transparent;color:var(--fg);font-variant-numeric:tabular-nums;min-width:0}
+button.lvd{cursor:pointer}
+button.lvd:hover{outline:1px solid var(--accent)}
+.lvd.lvwe,.lvkey.lvwe{background:var(--surface-2);color:var(--faint)}
+.lvd.lvph,.lvkey.lvph{background:color-mix(in srgb,var(--hc) 24%,transparent);color:color-mix(in srgb,var(--hc) 75%,var(--fg));font-weight:600}
+.lvd.lvk-holiday,.lvkey.lvk-holiday{background:var(--primary);color:var(--primary-fg)}
+.lvd.lvk-away,.lvkey.lvk-away{background:#4A7FC1;color:#fff}
+.lvd.lvk-other,.lvkey.lvk-other{background:#8E5CC2;color:#fff}
+.lvd.lvoff.lvwe,.lvd.lvoff.lvph{opacity:.55}
+.lvd.lvnow{box-shadow:inset 0 0 0 1.5px var(--fg)}
+.lvd.lvsel{outline:2px solid var(--accent);outline-offset:-1px;position:relative}
+.lvkey{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px}
+.lvlegend{gap:12px}
+.lvcount b{color:var(--fg)}
+.lvlist{max-height:240px}
+.holrow.lvrow{grid-template-columns:minmax(150px,auto) auto 1fr auto auto}
+.lvkind{padding:2px 6px;font-size:12px}
+.lvtag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--surface-2)}
+.lvtag.lvk-holiday{background:color-mix(in srgb,var(--primary) 35%,transparent)}
+.lvtag.lvk-away{background:color-mix(in srgb,#4A7FC1 22%,transparent)}
+.lvtag.lvk-other{background:color-mix(in srgb,#8E5CC2 22%,transparent)}
+.lvn{font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lvbalwrap{overflow-x:auto;overflow-y:hidden}
+.lvtable{width:100%;border-collapse:collapse;font-size:13px}
+.lvtable th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}
+.lvtable td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.lvtable tr:last-child td{border-bottom:0}
+.lvtable tbody tr{cursor:pointer}
+.lvtable tbody tr:hover{background:var(--surface-2)}
+.lvtable .lvnum{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lvtable td .calsel{margin:1px 4px 1px 0}
+.pcoff .pcleft{flex:none;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pcoff .pcleft.lvneg{color:var(--danger,#C0392B)}

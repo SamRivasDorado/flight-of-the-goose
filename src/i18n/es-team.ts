@@ -64,4 +64,25 @@ export const ES_TEAM: Record<string, string> = {
   // ---------- copy as a picture
   'Copied: paste it into a document, slide or email': 'Copiado: pégalo en un documento, una diapositiva o un correo', 'This browser did not allow copying the picture': 'Este navegador no ha permitido copiar la imagen',
   'Making the picture…': 'Preparando la imagen…', 'Copy {what} as a picture': 'Copiar {what} como imagen',
+
+  // ---------- holiday allowances (one person's year, the balance table)
+  'Your holidays and days off': 'Tus vacaciones y días libres', 'Holidays and days off': 'Vacaciones y días libres',
+  'Holiday|kind': 'Vacaciones', 'Away|kind': 'Fuera', 'Away (conference, trip)': 'Fuera (congreso, viaje)', 'Other leave': 'Otro permiso',
+  Allowance: 'Días al año', Taken: 'Disfrutados', Booked: 'Reservados', Left: 'Quedan', Weekend: 'Fin de semana',
+  '{days} + {carried} carried over': '{days} + {carried} del año anterior', 'as in {year}': 'como en {year}', 'set for {year}': 'fijados para {year}', 'not set': 'sin fijar',
+  'before today': 'antes de hoy', 'from today on': 'de hoy en adelante', 'no allowance yet': 'aún sin días fijados', 'more than the allowance': 'más de los que tocan', 'to book': 'por reservar',
+  'Previous year': 'Año anterior', 'Next year': 'Año siguiente', 'Based in': 'Calendario de festivos',
+  'Counting holiday days needs a one-time database update first.': 'Para contar los días de vacaciones hace falta antes una actualización única de la base de datos.',
+  'No holiday calendars in this workspace yet.': 'Aún no hay calendarios de festivos en este espacio de trabajo.',
+  'Choose the calendars of the place where {name} works, so public holidays are not counted as holiday days.': 'Elige los calendarios del lugar donde trabaja {name}, para que los festivos no cuenten como días de vacaciones.',
+  you: 'tú',
+  'No holiday calendar chosen yet: public holidays are counted as working days. An admin or manager can choose one.': 'Aún no hay calendario de festivos: los festivos cuentan como días laborables. Un administrador o gestor puede elegirlo.',
+  'Holiday days in {year}': 'Días de vacaciones en {year}', 'Carried over from {year}': 'Traídos de {year}', 'Bring over the {n} left': 'Traer los {n} que quedan',
+  'Note (optional)': 'Nota (opcional)', 'Some of those days are already in the list.': 'Algunos de esos días ya están en la lista.',
+  '{n} from the allowance': '{n} de vacaciones', '{n} away, not taken from the allowance': '{n} fuera, no se descuentan de las vacaciones', 'not counted: {list}': 'no cuentan: {list}',
+  '{n} working day': '{n} día laborable', '{n} working days': '{n} días laborables', '{n} weekend day': '{n} día de fin de semana', '{n} weekend days': '{n} días de fin de semana',
+  '{n} public holiday': '{n} festivo', '{n} public holidays': '{n} festivos', '{n} day': '{n} día', '{n} days': '{n} días', '{n} day away': '{n} día fuera', '{n} days away': '{n} días fuera',
+  'No days off in {year}.': 'No hay días libres en {year}.', 'Holiday balance {year}': 'Vacaciones {year}: saldo', 'Your holiday balance {year}': 'Tus vacaciones {year}: saldo',
+  'not chosen': 'sin elegir', '{n} carried': '{n} del año anterior', "Open {name}'s holidays and days off": 'Abrir las vacaciones y días libres de {name}',
+  'Holiday days left this year': 'Días de vacaciones que quedan este año',
 };
