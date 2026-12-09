@@ -278,7 +278,7 @@ export function DaysOffDialog({ member, data, canEdit, canSet, onClose, onSaved 
               : calendarsOf(draft, member.id).map(c => <span key={c.id} className="calsel sm"><i style={{ background: c.color }} />{c.name}</span>)}
             {!data.calendars.length && <span className="hint">{t('No holiday calendars in this workspace yet.')}</span>}
           </div>
-          {!cals.length && data.calendars.length > 0 && <span className="hint lvwarn">{setter ? t('Choose the calendars of the place where {name} works, so public holidays are not counted as holiday days.', { name: mine ? t('you') : member.display_name }) : t('No holiday calendar chosen yet: public holidays are counted as working days. An admin or manager can choose one.')}</span>}
+          {!cals.length && data.calendars.length > 0 && <span className="hint lvwarn">{setter ? (mine ? t('Choose the calendars of the place where you work, so public holidays are not counted as holiday days.') : t('Choose the calendars of the place where {name} works, so public holidays are not counted as holiday days.', { name: member.display_name })) : t('No holiday calendar chosen yet: public holidays are counted as working days. An admin or manager can choose one.')}</span>}
         </div>}
         {setter && <div className="lvallow">
           <div><label className="lbl" htmlFor="lv-days">{t('Holiday days in {year}', { year })}</label>

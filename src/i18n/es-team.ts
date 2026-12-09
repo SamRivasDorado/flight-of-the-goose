@@ -75,7 +75,7 @@ export const ES_TEAM: Record<string, string> = {
   'Counting holiday days needs a one-time database update first.': 'Para contar los días de vacaciones hace falta antes una actualización única de la base de datos.',
   'No holiday calendars in this workspace yet.': 'Aún no hay calendarios de festivos en este espacio de trabajo.',
   'Choose the calendars of the place where {name} works, so public holidays are not counted as holiday days.': 'Elige los calendarios del lugar donde trabaja {name}, para que los festivos no cuenten como días de vacaciones.',
-  you: 'tú',
+  'Choose the calendars of the place where you work, so public holidays are not counted as holiday days.': 'Elige los calendarios del lugar donde trabajas, para que los festivos no cuenten como días de vacaciones.',
   'No holiday calendar chosen yet: public holidays are counted as working days. An admin or manager can choose one.': 'Aún no hay calendario de festivos: los festivos cuentan como días laborables. Un administrador o gestor puede elegirlo.',
   'Holiday days in {year}': 'Días de vacaciones en {year}', 'Carried over from {year}': 'Traídos de {year}', 'Bring over the {n} left': 'Traer los {n} que quedan',
   'Note (optional)': 'Nota (opcional)', 'Some of those days are already in the list.': 'Algunos de esos días ya están en la lista.',
