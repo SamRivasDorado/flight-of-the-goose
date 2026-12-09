@@ -567,6 +567,42 @@ select pg_temp.login('00000000-0000-0000-0000-00000000000c');
 insert into days_off (workspace_id, member_id, start_day, end_day) select workspace_id, id, '2027-02-01', '2027-02-02' from workspace_members where user_id = auth.uid() and workspace_id = (select w from ids);
 select pg_temp.check((select count(*) from days_off) = 3, 'a guest marks her own days off too');
 reset role;
+select pg_temp.check((select count(*) from days_off where kind = 'holiday') = 3, 'days off are holidays unless said otherwise');
+
+-- Holiday allowances and the calendars a person follows: admins and managers set them;
+-- the allowance is seen only by the person, managers and admins
+set role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000d');   -- Karim, manager
+insert into member_calendars (member_id, calendar_id, workspace_id)
+  select (select omar from em), (select id from holiday_calendars where name = 'Comunidad de Madrid'), w from ids;
+insert into leave_allowances (member_id, workspace_id, year, days, carried) select (select omar from em), w, 2027, 23, 2 from ids;
+insert into leave_allowances (member_id, workspace_id, year, days) select (select sam from em), w, 2027, 25 from ids;
+select pg_temp.check((select count(*) from leave_allowances) = 2, 'a manager sets allowances and sees them all');
+select pg_temp.login('00000000-0000-0000-0000-00000000000b');   -- Omar, member
+select pg_temp.check((select count(*) from member_calendars) = 1, 'everyone sees which calendars a person follows');
+select pg_temp.check((select string_agg(days::text, ',') from leave_allowances) = '23.0', 'a member sees only his own allowance');
+update leave_allowances set days = 99;
+select pg_temp.check((select days from leave_allowances) = 23, 'a member cannot change his allowance');
+delete from member_calendars;
+select pg_temp.check((select count(*) from member_calendars) = 1, 'a member cannot change the calendars he follows');
+do $$ begin
+  begin insert into leave_allowances (member_id, workspace_id, year, days) select id, workspace_id, 2028, 40 from workspace_members where user_id = auth.uid() and workspace_id = (select w from ids);
+    raise exception 'FAILED: a member gave himself an allowance';
+  exception when insufficient_privilege then raise notice 'ok  a member cannot give himself an allowance'; end;
+  begin insert into days_off (workspace_id, member_id, start_day, end_day, kind) select workspace_id, id, '2027-03-01', '2027-03-01', 'party' from workspace_members where user_id = auth.uid() and workspace_id = (select w from ids);
+    raise exception 'FAILED: an unknown kind of day off';
+  exception when check_violation then raise notice 'ok  a day off is a holiday, away or other leave'; end;
+end $$;
+insert into days_off (workspace_id, member_id, start_day, end_day, kind, note) select workspace_id, id, '2027-03-08', '2027-03-10', 'away', 'EAGE' from workspace_members where user_id = auth.uid() and workspace_id = (select w from ids);
+select pg_temp.check((select kind from days_off where note = 'EAGE') = 'away', 'a person marks a conference as away');
+select pg_temp.login('00000000-0000-0000-0000-00000000000c');   -- Julia, guest
+select pg_temp.check((select count(*) from leave_allowances) = 0, 'a guest does not see other people''s allowances');
+select pg_temp.login('00000000-0000-0000-0000-00000000000a');   -- Sam, admin
+update leave_allowances set days = 24 where member_id = (select omar from em);
+select pg_temp.check((select days from leave_allowances where member_id = (select omar from em)) = 24, 'an admin changes an allowance');
+reset role;
+delete from holiday_calendars where name = 'Comunidad de Madrid';
+select pg_temp.check((select count(*) from member_calendars) = 0, 'removing a calendar takes it off the people who followed it');
 
 -- Language: each person sets only their own, and only Spanish or English
 set role authenticated;

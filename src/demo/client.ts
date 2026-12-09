@@ -17,8 +17,8 @@ type Store = { tables: Record<string, Row[]>; files: Record<string, string> };
 
 export const DEMO_UID = '00000000-0000-4000-8000-000000000001';
 export const DEMO_EMAIL = 'sam@example.com';
-// v15: sample data in two languages; each keeps its own copy in the browser
-const KEY = `goose.demo.v15${lang() === 'es' ? '.es' : ''}`;
+// v15: sample data in two languages; each keeps its own copy in the browser. v16: holiday allowances
+const KEY = `goose.demo.v16${lang() === 'es' ? '.es' : ''}`;
 // the other language has its own sample data: open it
 onLangChange(() => location.reload());
 
@@ -26,6 +26,7 @@ const PK: Record<string, string[]> = {
   team_members: ['team_id', 'member_id'], project_members: ['project_id', 'member_id'], project_teams: ['project_id', 'team_id'],
   goal_projects: ['goal_id', 'project_id'], project_defaults: ['project_id', 'field_id'], project_fields: ['project_id', 'field_id'],
   task_collaborators: ['task_id', 'member_id'], task_values: ['task_id', 'field_id'], member_settings: ['member_id'], email_prefs: ['user_id'],
+  member_calendars: ['member_id', 'calendar_id'], leave_allowances: ['member_id', 'year'],
 };
 const pkOf = (t: string) => PK[t] ?? ['id'];
 
@@ -53,7 +54,8 @@ const DEFAULTS: Record<string, () => Row> = {
   comments: () => ({ task_id: null, note_id: null, author_member_id: null, mentions: [], created_at: now(), edited_at: null }),
   holiday_calendars: () => ({ color: '#D0453A', created_at: now() }),
   holidays: () => ({ end_day: null, name: '' }),
-  days_off: () => ({ note: '', created_at: now() }),
+  days_off: () => ({ note: '', kind: 'holiday', created_at: now() }),
+  leave_allowances: () => ({ carried: 0, updated_at: now() }),
   profiles: () => ({ full_name: '', title: '', color: null, avatar_url: null, setup_done: false, created_at: now() }),
 };
 
@@ -61,11 +63,11 @@ const DEFAULTS: Record<string, () => Row> = {
 const ON_DELETE: Record<string, [string, string, 'cascade' | 'null'][]> = {
   workspaces: [['workspace_members', 'workspace_id', 'cascade'], ['teams', 'workspace_id', 'cascade'], ['fields', 'workspace_id', 'cascade'], ['goals', 'workspace_id', 'cascade'],
     ['projects', 'workspace_id', 'cascade'], ['notes', 'workspace_id', 'cascade'], ['tasks', 'workspace_id', 'cascade'], ['comments', 'workspace_id', 'cascade'], ['mention_events', 'workspace_id', 'cascade'], ['help_offers', 'workspace_id', 'cascade'],
-    ['holiday_calendars', 'workspace_id', 'cascade'], ['holidays', 'workspace_id', 'cascade'], ['days_off', 'workspace_id', 'cascade']],
+    ['holiday_calendars', 'workspace_id', 'cascade'], ['holidays', 'workspace_id', 'cascade'], ['days_off', 'workspace_id', 'cascade'], ['member_calendars', 'workspace_id', 'cascade'], ['leave_allowances', 'workspace_id', 'cascade']],
   workspace_members: [['team_members', 'member_id', 'cascade'], ['project_members', 'member_id', 'cascade'], ['task_collaborators', 'member_id', 'cascade'],
     ['member_settings', 'member_id', 'cascade'], ['teams', 'lead_member_id', 'null'], ['goals', 'owner_member_id', 'null'], ['projects', 'owner_member_id', 'null'],
-    ['notes', 'created_by_member', 'null'], ['comments', 'author_member_id', 'null'], ['mention_events', 'member_id', 'cascade'], ['mention_events', 'author_member_id', 'null'], ['help_offers', 'helper_member_id', 'cascade'], ['help_offers', 'helped_member_id', 'cascade'], ['tasks', 'assignee_member_id', 'null'], ['tasks', 'created_by_member', 'null'], ['workspace_members', 'invited_by', 'null'], ['days_off', 'member_id', 'cascade']],
-  holiday_calendars: [['holidays', 'calendar_id', 'cascade']],
+    ['notes', 'created_by_member', 'null'], ['comments', 'author_member_id', 'null'], ['mention_events', 'member_id', 'cascade'], ['mention_events', 'author_member_id', 'null'], ['help_offers', 'helper_member_id', 'cascade'], ['help_offers', 'helped_member_id', 'cascade'], ['tasks', 'assignee_member_id', 'null'], ['tasks', 'created_by_member', 'null'], ['workspace_members', 'invited_by', 'null'], ['days_off', 'member_id', 'cascade'], ['member_calendars', 'member_id', 'cascade'], ['leave_allowances', 'member_id', 'cascade']],
+  holiday_calendars: [['holidays', 'calendar_id', 'cascade'], ['member_calendars', 'calendar_id', 'cascade']],
   teams: [['team_members', 'team_id', 'cascade'], ['project_teams', 'team_id', 'cascade']],
   fields: [['field_options', 'field_id', 'cascade'], ['project_defaults', 'field_id', 'cascade'], ['project_fields', 'field_id', 'cascade'], ['task_values', 'field_id', 'cascade']],
   field_options: [['project_defaults', 'option_id', 'cascade'], ['task_values', 'option_id', 'cascade']],

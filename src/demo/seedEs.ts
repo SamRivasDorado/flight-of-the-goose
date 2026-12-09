@@ -65,7 +65,7 @@ const ES: Record<string, string> = {
   'Yes, I will add it to the offer. @Sam Rivas please confirm the date for the tops.': 'Sí, lo añado a la oferta. @Sam Rivas, confirma la fecha de los topes, por favor.',
   'Draft looks good; two remarks on pricing.': 'El borrador está bien; dos comentarios sobre el precio.',
   'I have the logs open anyway': 'Tengo los registros abiertos de todas formas', 'I can take the last two videos': 'Puedo encargarme de los dos últimos vídeos',
-  'Madrid city': 'Ciudad de Madrid', Egypt: 'Egipto', 'EAGE workshop in Paris': 'Taller EAGE en París', Holiday: 'Vacaciones', 'Medical appointment': 'Cita médica',
+  'Madrid city': 'Ciudad de Madrid', Egypt: 'Egipto', 'EAGE workshop in Paris': 'Taller EAGE en París', Holiday: 'Vacaciones', 'Medical appointment': 'Cita médica', 'Summer holiday': 'Vacaciones de verano', 'Long weekend': 'Puente', Christmas: 'Navidad',
 };
 
 /** "Core description (follow-up)" → "Descripción de testigos (seguimiento)"; several lines are translated one by one. */
